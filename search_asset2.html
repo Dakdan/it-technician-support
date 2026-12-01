@@ -334,32 +334,68 @@
             color: #000;
         }
 
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            #printStickerModal, #printStickerModal * {
-                visibility: visible;
-            }
-            #printStickerModal {
-                position: absolute;
-                left: 0;
-                top: 0;
-                margin: 0;
-                padding: 0;
-                background: white;
-            }
-            .modal-backdrop, .no-print {
-                display: none !important;
-            }
-            .sticker-preview-box {
-                border: none !important;
-                box-shadow: none !important;
-                margin: 0;
+       @media print {
+            html, body {
                 width: 85mm;
                 height: 60mm;
-                page-break-after: avoid;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
             }
+        
+            body > *:not(#printStickerModal) {
+                display: none !important;
+            }
+        
+            .modal-backdrop,
+            .no-print {
+                display: none !important;
+            }
+        
+            #printStickerModal {
+                position: static !important;
+                display: block !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                width: 85mm !important;
+                height: 60mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+        
+            #printStickerModal .modal-dialog,
+            #printStickerModal .modal-content,
+            #printStickerModal .modal-body {
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: #ffffff !important;
+                width: 85mm !important;
+                height: 60mm !important;
+                max-width: 85mm !important;
+                overflow: visible !important;
+                transform: none !important;
+            }
+        
+            .sticker-preview-box {
+                width: 85mm !important;
+                height: 60mm !important;
+                padding: 4mm !important;
+                margin: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+        
+            @page {
+                size: 85mm 60mm;
+                margin: 0;
+            }
+        }
             @page {
                 size: 85mm 60mm;
                 margin: 0;
