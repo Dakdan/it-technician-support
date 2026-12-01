@@ -1040,8 +1040,8 @@
         }
 
         function updateDashboardDOM(summary, dataList, periDash) {
-            filteredDashboardData = Array.isArray(dataList) ? dataList : [];
-            const dashTotalInvEl = document.getElementById('dashTotalInv');
+           filteredDashboardData = Array.isArray(dataList) ? dataList : [];
+
             const dashTotalInvEl = document.getElementById('dashTotalInv');
             if (dashTotalInvEl) {
                 dashTotalInvEl.innerHTML = (summary.totalItems || 0) + ' <span class="text-sm font-normal text-pink-600">รายการ</span>';
