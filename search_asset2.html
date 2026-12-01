@@ -1087,14 +1087,15 @@
             document.getElementById('stickerModalType').innerText = typeGroup;
 
             // สถานะ MA และ CO
+           // สถานะ MA และ CO แบบตัวหนังสือเข้ม กรอบชัด ไม่จางตอนพิมพ์
             let stickerBadgesHtml = "";
             let maText = detail.MaStatus_Name || detail.MaStatus || "";
             let coText = detail.CosStatus_Name || detail.CoStatus || "";
             if (maText && maText !== "-" && String(maText).trim() !== "") {
-                stickerBadgesHtml += `<span class="badge bg-primary" style="font-size: 6pt;">MA: ${maText}</span>`;
+                stickerBadgesHtml += `<span style="display: inline-block; padding: 1px 4px; border: 1px solid #000; border-radius: 3px; color: #000; background: #fff; font-size: 7pt; font-weight: 700; line-height: 1.1;">MA: ${maText}</span>`;
             }
             if (coText && coText !== "-" && String(coText).trim() !== "") {
-                stickerBadgesHtml += `<span class="badge bg-success" style="font-size: 6pt;">CO: ${coText}</span>`;
+                stickerBadgesHtml += `<span style="display: inline-block; padding: 1px 4px; border: 1px solid #000; border-radius: 3px; color: #000; background: #fff; font-size: 7pt; font-weight: 700; line-height: 1.1;">CO: ${coText}</span>`;
             }
             document.getElementById('stickerModalStatusBadges').innerHTML = stickerBadgesHtml;
 
