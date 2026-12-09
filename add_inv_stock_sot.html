@@ -24,7 +24,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.default.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
@@ -147,19 +146,17 @@
         .nav-item.active i { transform: translateY(-5px) scale(1.15); color: var(--pink-dark); text-shadow: 0 5px 10px rgba(214, 74, 112, 0.3); }
         .nav-item.active::after { content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 24px; height: 4px; background: linear-gradient(to right, var(--pink-primary), var(--pink-dark)); border-radius: 4px; }
         
-        .print-only-landscape, .print-only-slip, .print-only-stickers { display: none; }
+        .print-only-landscape, .print-only-slip { display: none; }
         @media print {
             body { background: white; padding: 0; margin: 0; }
             .no-print, header, nav, #loadingOverlay { display: none !important; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             
-            body.print-mode-landscape { page: landscapePrint; }
-            @page landscapePrint { size: landscape; margin: 10mm; }
+            body.print-mode-landscape @page { size: landscape; margin: 10mm; }
             body.print-mode-landscape .print-only-landscape { display: block !important; }
             body.print-mode-landscape main { display: none !important; }
             
-            body.print-mode-slip { page: slipPrint; }
-            @page slipPrint { size: 80mm auto; margin: 2mm; }
+            body.print-mode-slip @page { size: 80mm auto; margin: 2mm; }
             body.print-mode-slip .print-only-slip { 
                 display: block !important; 
                 width: 76mm; 
@@ -171,18 +168,6 @@
                 line-height: 1.2;
             }
             body.print-mode-slip main { display: none !important; }
-
-            body.print-mode-stickers { page: assetSticker; }
-            @page assetSticker { size: 85mm 60mm; margin: 0; }
-            body.print-mode-stickers > *:not(#printAreaStickers) { display: none !important; }
-            body.print-mode-stickers .print-only-stickers { display: block !important; }
-            .asset-sticker { box-sizing: border-box; width: 85mm; height: 60mm; padding: 4mm; page-break-after: always; break-after: page; overflow: hidden; color: #000; background: #fff; font-family: 'Kanit', sans-serif; font-size: 8pt; line-height: 1.15; }
-            .asset-sticker:last-child { page-break-after: auto; break-after: auto; }
-            .asset-sticker-head { display:flex; justify-content:space-between; border-bottom:1px solid #000; padding-bottom:1mm; margin-bottom:1mm; }
-            .asset-sticker-main { display:flex; gap:2mm; align-items:center; }
-            .asset-sticker-qr { width:24mm; height:24mm; flex:0 0 24mm; }
-            .asset-sticker-fields { min-width:0; overflow-wrap:anywhere; }
-            .asset-sticker-spec { border-top:1px solid #777; margin-top:1mm; padding-top:1mm; max-height:13mm; overflow:hidden; }
         }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -339,12 +324,7 @@
 
                     <div class="form-group">
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Reference_No"><i class="fa-solid fa-hashtag text-pink-400 w-5"></i> หมายเหตุ/อ้างอิง (Reference_No)</label>
-                        <select id="Reference_No" class="w-full header-input" autocomplete="off">
-                            <option value="ทดแทน/ชำรุดจากงานซ่อม" selected>ทดแทน/ชำรุดจากงานซ่อม</option>
-                            <option value="JOBE_PRO_ID-1/สงคืนพัสดุ-01-2570">JOBE_PRO_ID-1/สงคืนพัสดุ-01-2570</option>
-                            <option value="ทดแทน/แผนจัดสรรค์ 2570">ทดแทน/แผนจัดสรรค์ 2570</option>
-                        </select>
-                        <p class="mt-1 text-[10px] text-gray-400">เลือกจากรายการ หรือพิมพ์เพื่อเพิ่มรายการใหม่</p>
+                        <input type="text" id="Reference_No" class="w-full px-4 py-3 border border-pink-200 rounded-2xl text-sm bg-white/70 focus:bg-white focus:border-pink-400 outline-none shadow-sm header-input" placeholder="ระบุเลขที่เอกสารเพิ่มเติม (ถ้ามี)">
                     </div>
                     
                     <div class="col-span-1 md:col-span-2 lg:col-span-3 flex justify-end gap-3 mt-2" id="headerActionBlock">
@@ -418,9 +398,6 @@
                 <div id="assetCardContainer" class="sm:hidden space-y-3 mb-6"></div>
 
                 <div class="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-gray-100">
-                    <button type="button" onclick="printAssetStickers()" class="w-full sm:w-auto px-6 py-3.5 bg-indigo-50 border-2 border-indigo-200 text-indigo-700 rounded-xl hover:bg-indigo-100 font-bold transition-all shadow-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-qrcode"></i> พิมพ์สติ๊กเกอร์ QR
-                    </button>
                     <button type="button" onclick="saveWithoutSign()" class="w-full sm:w-auto px-6 py-3.5 bg-white border-2 border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 hover:border-gray-300 font-bold transition-all shadow-sm flex items-center justify-center gap-2">
                         <i class="fa-solid fa-receipt"></i> บันทึกโดยไม่ลงชื่อรับ (พิมพ์สลิป)
                     </button>
@@ -516,7 +493,6 @@
                     <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">สถานะ <span class="text-red-500">*</span></label>
                     <select id="modalStatus" class="w-full p-3 border-2 border-pink-100 rounded-xl bg-white focus:border-pink-400 outline-none">
                           <option value="รอจ่าย">รอจ่าย</option>
-                        <option value="รอส่งคืน">รอส่งคืน</option>
                     </select>
                 </div>
 
@@ -712,9 +688,6 @@
         </div>
     </div>
 
-    <!-- Print Area: Asset Stickers -->
-    <div id="printAreaStickers" class="print-only-stickers"></div>
-
     <!-- Print Area: Thermal Slip -->
     <div class="print-only-slip" id="printAreaSlip">
         <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
@@ -750,7 +723,6 @@
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwpUYuQ-1M_GsqShOGLKteE_gdl1_FM2xljqw6PL3YGBm5KTpUQE-kdTMutcVUkV5B5/exec'; 
         
         let tomSelectDept = null;
-        let tomSelectReference = null;
         let html5QrCode = null;
         let signaturePad = null;
         let departmentMap = {};
@@ -773,9 +745,6 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             initUserDisplay();
-            if (!tomSelectReference) {
-                tomSelectReference = new TomSelect("#Reference_No", { create: true, persist: true, maxOptions: 100, placeholder: "เลือกหรือพิมพ์เพื่อเพิ่มรายการอ้างอิง..." });
-            }
             Promise.all([
                 fetchDepartments(),
                 fetchAssetTypes(),
@@ -848,8 +817,7 @@
             if(desktopBtn) desktopBtn.classList.add('active');
             
             document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            const mobileBtn = document.getElementById(
-av-${tabId}`);
+            const mobileBtn = document.getElementById(`nav-${tabId}`);
             if(mobileBtn) mobileBtn.classList.add('active');
 
             ['summary', 'stockin', 'history'].forEach(id => {
@@ -1517,8 +1485,6 @@ av-${tabId}`);
                 if(el.tagName === 'SELECT' && el.id !== 'DEP_ID') el.value = '';
             });
             if(tomSelectDept) { tomSelectDept.unlock(); tomSelectDept.clear(); }
-            if(tomSelectReference) { tomSelectReference.unlock(); tomSelectReference.setValue("ทดแทน/ชำรุดจากงานซ่อม", true); }
-            else { document.getElementById("Reference_No").value = "ทดแทน/ชำรุดจากงานซ่อม"; }
             
             const now = new Date();
             const offset = now.getTimezoneOffset();
@@ -1607,34 +1573,6 @@ av-${tabId}`);
             });
         }
 
-        const TARGET_URL_BASE = "https://dakdan.github.io/it-technician-support/asset_detail2.html?Asset_ID=";
-
-        function printAssetStickers() {
-            if (!savedItemsList.length) return Swal.fire('แจ้งเตือน', 'กรุณาเพิ่มรายการครุภัณฑ์ก่อนพิมพ์สติ๊กเกอร์', 'warning');
-            const area = document.getElementById('printAreaStickers');
-            area.innerHTML = '';
-            savedItemsList.forEach(item => {
-                const invId = item.Inv_ID || item.inv_id || '-';
-                const noid = item.NOID || item.NoID || item.Asset_No || '-';
-                const assetId = item.Asset_ID || item.AssetID || item.AssetId || '-';
-                const spec = item.Spec_Detail || item.Spec_Detai || item.FullDescription || '-';
-                const status = item.Inv_Status || item.InvStatus || '-';
-                const assetType = item.Asset_Type_Name || assetTypeMap[item.Asset_Type_ID] || item.Asset_Type_Group || '-';
-                const sticker = document.createElement('section'); sticker.className = 'asset-sticker';
-                const head = document.createElement('div'); head.className = 'asset-sticker-head';
-                const title = document.createElement('strong'); title.textContent = 'รพ.อุดรธานี (IT)';
-                const type = document.createElement('span'); type.textContent = assetType; head.append(title, type);
-                const main = document.createElement('div'); main.className = 'asset-sticker-main';
-                const qr = document.createElement('canvas'); qr.className = 'asset-sticker-qr';
-                if (assetId !== '-') new QRious({ element: qr, value: TARGET_URL_BASE + encodeURIComponent(assetId), size: 180, level: 'M' });
-                const fields = document.createElement('div'); fields.className = 'asset-sticker-fields';
-                [['Inv_ID',invId],['NOID',noid],['Asset_ID',assetId],['Inv_Status',status],['Asset_Type_Name',assetType]].forEach(([label,value]) => { const row=document.createElement('div'); row.textContent=label+': '+value; fields.appendChild(row); });
-                main.append(qr, fields);
-                const specLine = document.createElement('div'); specLine.className='asset-sticker-spec'; specLine.textContent='Spec_Detail: '+spec;
-                sticker.append(head,main,specLine); area.appendChild(sticker);
-            });
-            document.body.classList.add('print-mode-stickers'); window.print(); document.body.classList.remove('print-mode-stickers');
-        }
         function saveWithoutSign() {
             if (savedItemsList.length === 0) return Swal.fire('แจ้งเตือน', 'กรุณาเพิ่มรายการครุภัณฑ์ก่อนบันทึก', 'warning');
             prepareSlipPrint();
