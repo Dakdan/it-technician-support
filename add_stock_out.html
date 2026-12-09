@@ -173,10 +173,10 @@
             body.print-mode-slip main { display: none !important; }
 
             body.print-mode-stickers { page: assetSticker; }
-            @page assetSticker { size: 60mm 85mm; margin: 0; }
+            @page assetSticker { size: 85mm 60mm; margin: 0; }
             body.print-mode-stickers > *:not(#printAreaStickers) { display: none !important; }
             body.print-mode-stickers .print-only-stickers { display: block !important; }
-            .asset-sticker { box-sizing: border-box; width: 60mm; height: 85mm; padding: 4mm; page-break-after: always; break-after: page; overflow: hidden; color: #000; background: #fff; font-family: 'Kanit', sans-serif; font-size: 8pt; line-height: 1.15; }
+            .asset-sticker { box-sizing: border-box; width: 85mm; height: 60mm; padding: 4mm; page-break-after: always; break-after: page; overflow: hidden; color: #000; background: #fff; font-family: 'Kanit', sans-serif; font-size: 8pt; line-height: 1.15; }
             .asset-sticker:last-child { page-break-after: auto; break-after: auto; }
             .asset-sticker-head { display:flex; justify-content:space-between; border-bottom:1px solid #000; padding-bottom:1mm; margin-bottom:1mm; }
             .asset-sticker-main { display:flex; gap:2mm; align-items:center; }
@@ -519,7 +519,6 @@
                     <select id="modalStatus" class="w-full p-3 border-2 border-pink-100 rounded-xl bg-white focus:border-pink-400 outline-none">
                           <option value="รอจ่าย">รอจ่าย</option>
                         <option value="รอส่งคืน">รอส่งคืน</option>
-                        <option value="รอส่งคืน/บริจาค">รอส่งคืน/บริจาค</option>
                     </select>
                 </div>
 
