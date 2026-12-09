@@ -853,8 +853,7 @@
             if(desktopBtn) desktopBtn.classList.add('active');
             
             document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            const mobileBtn = document.getElementById(
-av-${tabId}`);
+            const mobileBtn = document.getElementById(`nav-${tabId}`);
             if(mobileBtn) mobileBtn.classList.add('active');
 
             ['summary', 'stockin', 'history'].forEach(id => {
