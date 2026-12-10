@@ -1669,7 +1669,7 @@
             area.innerHTML = '';
             itemsToPrint.forEach(item => {
                 const invId = item.Inv_ID || item.inv_id || '-';
-                const noid = item.NOID || item.NoID || item.Asset_No || '-';
+                const noid = item.NOID || '-';
                 const assetId = item.Asset_ID || item.AssetID || item.AssetId || '-';
                 const spec = item.Spec_Detail || item.Spec_Detai || item.FullDescription || '-';
                 const status = item.Inv_Status || item.InvStatus || '-';
