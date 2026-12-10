@@ -511,8 +511,28 @@
                     <button type="button" class="btn-close" onclick="closeScannerModal()" aria-label="Close"></button>
                 </div>
                 <div class="modal-body text-center p-3">
-                    <p class="small text-muted mb-2">หันกล้องตรงมาที่รหัสแผ่นสติกเกอร์เพื่อค้นหาอัตโนมัติ</p>
+                    <p class="small text-muted mb-2">เลือกกล้องเพื่อสแกน หรือเลือกรูปภาพ QR Code จากเครื่อง</p>
+                    
+                    <!-- ตัวเลือกกล้อง -->
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white text-muted"><i class="fa-solid fa-camera"></i></span>
+                            <select id="cameraSelect" class="form-select" onchange="switchCamera(this.value)">
+                                <option value="">กำลังค้นหากล้อง...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- กรอบแสดงภาพกล้อง -->
                     <div id="reader"></div>
+
+                    <!-- ปุ่มเลือกรูปภาพ QR Code จากเครื่อง -->
+                    <div class="mt-3">
+                        <input type="file" id="qrImageFileInput" accept="image/*" style="display: none;" onchange="handleQrImageUpload(event)">
+                        <button type="button" class="btn btn-outline-secondary w-100 rounded-pill" onclick="document.getElementById('qrImageFileInput').click()">
+                            <i class="fa-regular fa-image me-1"></i> เลือกรูปภาพ QR Code จากเครื่อง
+                        </button>
+                    </div>
                 </div>
                 <div class="modal-footer border-0 justify-content-center">
                     <button type="button" class="btn btn-secondary rounded-pill px-4" onclick="closeScannerModal()">ยกเลิกกล้อง</button>
@@ -738,6 +758,8 @@
         let imageViewerModalInstance = null;
         let printStickerModalInstance = null;
         let onlineSearchDebounce = null;
+        let isScanningProcessing = false;
+        let currentCameraId = null;
         
         let allAssetsData = []; 
         let currentSelectedAssetId = "";
@@ -1231,37 +1253,150 @@
         }
 
         function openScannerModal() {
+            isScanningProcessing = false;
             if (scannerModalInstance) scannerModalInstance.show();
-            html5QrcodeScanner = new Html5Qrcode("reader");
+
+            const fileInput = document.getElementById("qrImageFileInput");
+            if (fileInput) fileInput.value = "";
+
+            const cameraSelect = document.getElementById("cameraSelect");
+            if (cameraSelect) {
+                cameraSelect.innerHTML = '<option value="">กำลังค้นหากล้อง...</option>';
+            }
+
+            Html5Qrcode.getCameras().then(devices => {
+                if (devices && devices.length > 0) {
+                    if (cameraSelect) {
+                        cameraSelect.innerHTML = "";
+                        devices.forEach((device, index) => {
+                            const option = document.createElement("option");
+                            option.value = device.id;
+                            option.text = device.label || `กล้องตัวที่ ${index + 1}`;
+                            cameraSelect.appendChild(option);
+                        });
+                    }
+
+                    const backCamera = devices.find(d => 
+                        d.label.toLowerCase().includes("back") || 
+                        d.label.toLowerCase().includes("environment") ||
+                        d.label.toLowerCase().includes("หลัง")
+                    );
+                    const defaultCamId = backCamera ? backCamera.id : devices[devices.length - 1].id;
+                    
+                    if (cameraSelect) cameraSelect.value = defaultCamId;
+                    startCameraWithId(defaultCamId);
+                } else {
+                    if (cameraSelect) cameraSelect.innerHTML = '<option value="">ไม่พบกล้องถ่ายรูป</option>';
+                }
+            }).catch(err => {
+                console.error("Get Cameras Error:", err);
+                if (cameraSelect) cameraSelect.innerHTML = '<option value="">ไม่สามารถเข้าถึงกล้องได้</option>';
+            });
+        }
+
+        function startCameraWithId(cameraId) {
+            if (!cameraId) return;
+            currentCameraId = cameraId;
+
+            if (!html5QrcodeScanner) {
+                html5QrcodeScanner = new Html5Qrcode("reader");
+            }
+
             const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-            
-            html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess, onScanFailure)
+
+            html5QrcodeScanner.start(cameraId, config, onScanSuccess, onScanFailure)
             .catch(err => {
                 console.error("Camera Start Error:", err);
-                closeScannerModal();
-                showSystemModal("ไม่สามารถเปิดกล้องได้", "กรุณาอนุญาตใช้งานสิทธิ์กล้องถ่ายรูปในบราวเซอร์หรือโทรศัพท์มือถือของคุณ", "fa-solid fa-camera-rotate text-danger");
+                showSystemModal("ไม่สามารถเปิดกล้องได้", "กรุณาอนุญาตใช้งานสิทธิ์กล้องถ่ายรูป หรือเลือกสแกนจากรูปภาพแทน", "fa-solid fa-camera-rotate text-danger");
             });
+        }
+
+        function switchCamera(newCameraId) {
+            if (!newCameraId || newCameraId === currentCameraId) return;
+
+            if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    html5QrcodeScanner.clear();
+                    startCameraWithId(newCameraId);
+                }).catch(err => {
+                    console.error("Switch Camera Error:", err);
+                    startCameraWithId(newCameraId);
+                });
+            } else {
+                startCameraWithId(newCameraId);
+            }
+        }
+
+        function handleQrImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const processFileScan = () => {
+                if (!html5QrcodeScanner) {
+                    html5QrcodeScanner = new Html5Qrcode("reader");
+                }
+                html5QrcodeScanner.scanFile(file, true)
+                .then(decodedText => {
+                    onScanSuccess(decodedText);
+                })
+                .catch(err => {
+                    console.error("Image Scan Error:", err);
+                    showSystemModal("ไม่พบ QR Code", "ไม่สามารถอ่าน QR Code จากรูปภาพที่เลือกได้ โปรดตรวจสอบความคมชัดแล้วลองใหม่", "fa-solid fa-triangle-exclamation text-warning");
+                    if (currentCameraId) {
+                        html5QrcodeScanner.clear();
+                        startCameraWithId(currentCameraId);
+                    }
+                });
+            };
+
+            if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    html5QrcodeScanner.clear();
+                    processFileScan();
+                }).catch(err => {
+                    console.error("Stop before scanFile error:", err);
+                    processFileScan();
+                });
+            } else {
+                processFileScan();
+            }
         }
 
         function closeScannerModal() {
             if (html5QrcodeScanner) {
-                html5QrcodeScanner.stop().then(() => {
-                    html5QrcodeScanner.clear();
+                if (html5QrcodeScanner.isScanning) {
+                    html5QrcodeScanner.stop().then(() => {
+                        html5QrcodeScanner.clear();
+                        html5QrcodeScanner = null;
+                        currentCameraId = null;
+                    }).catch(err => console.error("Stop Camera Error", err));
+                } else {
+                    try {
+                        html5QrcodeScanner.clear();
+                    } catch (e) {}
                     html5QrcodeScanner = null;
-                }).catch(err => console.error("Stop Camera Error", err));
+                    currentCameraId = null;
+                }
             }
             if (scannerModalInstance) scannerModalInstance.hide();
         }
 
         function onScanSuccess(decodedText) {
+            if (isScanningProcessing) return;
+            isScanningProcessing = true;
+
             if ("vibrate" in navigator) navigator.vibrate(200);
             closeScannerModal();
             
             let input = String(decodedText).trim();
-            if (input.includes("IcmAssetDetail/")) {
-                input = input.split("IcmAssetDetail/")[1].split("/")[0];
-            } else {
-                input = input.replace(/[a-zA-Zก-ฮ:/]/g, '').trim();
+
+            if (input.includes("=")) {
+                input = input.split("=").pop().split("&")[0].trim();
+                try {
+                    input = decodeURIComponent(input);
+                } catch (e) {}
+            } else if (input.includes("IcmAssetDetail/")) {
+                input = input.split("IcmAssetDetail/")[1].split("/")[0].trim();
             }
 
             if (!input) {
