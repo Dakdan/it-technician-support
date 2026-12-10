@@ -182,7 +182,10 @@
             .asset-sticker-head { display:flex; justify-content:space-between; border-bottom:1px solid #000; padding-bottom:1mm; margin-bottom:1mm; }
             .asset-sticker-main { display:flex; gap:2mm; align-items:center; }
             .asset-sticker-qr { width:24mm; height:24mm; flex:0 0 24mm; }
-            .asset-sticker-fields { min-width:0; overflow-wrap:anywhere; }
+            .asset-sticker-fields { min-width:0; overflow-wrap:anywhere; display:flex; flex-direction:column; gap:0.5mm; }
+            .asset-sticker-status { font-size:13pt; font-weight:800; line-height:1.1; }
+            .asset-sticker-id { font-size:12pt; font-weight:800; line-height:1.1; }
+            .asset-sticker-detail { font-size:8pt; line-height:1.15; }
             .asset-sticker-spec { border-top:1px solid #777; margin-top:1mm; padding-top:1mm; max-height:13mm; overflow:hidden; }
         }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -225,7 +228,7 @@
         <div class="flex items-center gap-3">
             <img src="./logo003v1.png" alt="Logo" class="header-logo" onerror="this.src='https://placehold.co/70x70/ff66b2/ffffff?text=Logo'">
             <div>
-                <h1 class="org-title text-base md:text-xl">จ่ายออกครุภัณฑ์คลัง IT 📤</h1>
+                <h1 class="org-title text-base md:text-xl">ลงทะเบียนส่งคืน IT 📤</h1>
                 <h2 class="org-subtitle text-xs md:text-sm">IT โรงพยาบาลอุดรธานี</h2>
             </div>
         </div>
@@ -322,8 +325,8 @@
                             <option value="คลังสำรอง/Spar">คลังสำรอง/Spar</option>
                             <option value="คลังครุภัณฑ์ใหม่">คลังครุภัณฑ์ใหม่</option>
                             <option value="ครุภัณฑ์นอกคลัง">ครุภัณฑ์นอกคลัง</option>
-                            <!-- <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
-                            <option value="จำหน่าย/แทงจำหน่าย">จำหน่าย/แทงจำหน่าย</option>-->
+                            <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
+                            <option value="จำหน่าย/แทงจำหน่าย">จำหน่าย/แทงจำหน่าย</option>
                         </select>
                     </div>
 
@@ -518,8 +521,8 @@
                 <div>
                     <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">สถานะ <span class="text-red-500">*</span></label>
                     <select id="modalStatus" class="w-full p-3 border-2 border-pink-100 rounded-xl bg-white focus:border-pink-400 outline-none">
-                          <option value="รอจ่าย">รอส่งคืน</option>
-                        <option value="รอส่งคืน">รอส่งคืน/บริจาค</option>
+                          <option value="รอจ่าย">รอจ่าย</option>
+                        <option value="รอส่งคืน">รอส่งคืน</option>
                     </select>
                 </div>
 
@@ -1669,19 +1672,25 @@
             area.innerHTML = '';
             itemsToPrint.forEach(item => {
                 const invId = item.Inv_ID || item.inv_id || '-';
-                const noid = item.NOID || '-';
+                const noid = item.NOID || item.NoID || item.Asset_No || '-';
                 const assetId = item.Asset_ID || item.AssetID || item.AssetId || '-';
+                const serial = item.Serial || item.SN || item.Serial_No || item.SerialNumber || '-';
                 const spec = item.Spec_Detail || item.Spec_Detai || item.FullDescription || '-';
                 const status = item.Inv_Status || item.InvStatus || '-';
                 const sticker = document.createElement('section'); sticker.className = 'asset-sticker';
                 const head = document.createElement('div'); head.className = 'asset-sticker-head';
                 const title = document.createElement('strong'); title.textContent = 'รพ.อุดรธานี (IT)';
-                const statusLabel = document.createElement('span'); statusLabel.textContent = 'สถานะ: ' + status; head.append(title, statusLabel);
+                head.append(title);
                 const main = document.createElement('div'); main.className = 'asset-sticker-main';
                 const qr = document.createElement('canvas'); qr.className = 'asset-sticker-qr';
                 if (assetId !== '-') new QRious({ element: qr, value: TARGET_URL_BASE + encodeURIComponent(assetId), size: 180, level: 'M' });
                 const fields = document.createElement('div'); fields.className = 'asset-sticker-fields';
-                [['Inv_ID',invId],['NOID',noid],['Asset_ID',assetId]].forEach(([label,value]) => { const row=document.createElement('div'); row.textContent=label+': '+value; fields.appendChild(row); });
+                const statusLine = document.createElement('div'); statusLine.className = 'asset-sticker-status'; statusLine.textContent = status;
+                const assetIdLine = document.createElement('div'); assetIdLine.className = 'asset-sticker-id'; assetIdLine.textContent = assetId;
+                fields.append(statusLine, assetIdLine);
+                [['NOID',noid],['S/N',serial],['Inv_ID',invId]].forEach(([label,value]) => {
+                    const row=document.createElement('div'); row.className='asset-sticker-detail'; row.textContent=label+': '+value; fields.appendChild(row);
+                });
                 main.append(qr, fields);
                 const specLine = document.createElement('div'); specLine.className='asset-sticker-spec'; specLine.textContent='Spec_Detail: '+spec;
                 sticker.append(head,main,specLine); area.appendChild(sticker);
