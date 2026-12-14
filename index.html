@@ -38,7 +38,7 @@
           /* นำไปใส่ในไฟล์ CSS หลัก หรือใส่ใน <style> ของหน้า main_menu.html */
         body {
             font-family: 'Kanit', sans-serif;
-            background: linear-gradient(180deg, #ff1493 0%, #ffffff 100%);
+            background: radial-gradient(ellipse at 12% 8%, rgba(255, 77, 164, 0.28), transparent 38%), radial-gradient(ellipse at 90% 88%, rgba(105, 92, 255, 0.19), transparent 42%), linear-gradient(135deg, #fff0f7 0%, #f3efff 52%, #e6fbf8 100%);
             min-height: 100vh;
             margin: 0;
             background-attachment: fixed; /* ล็อกพื้นหลังให้อยู่กับที่เมื่อสกรอลล์ */
@@ -54,7 +54,7 @@
             content: "IT UDH";
             position: absolute;
             font-size: 10vw;
-            color: rgba(255, 20, 147, 0.04);
+            color: rgba(105, 71, 130, 0.035);
             font-weight: 800;
             transform: rotate(-25deg);
             white-space: nowrap;
@@ -62,61 +62,95 @@
             pointer-events: none;
         }
 
-       .login-card {
-            /* สีขาวทึบ */
-            background: #ffffff;
-            
-            border-radius: 30px;
-            box-shadow: var(--shadow-md);
-            width: 100%;
-            max-width: 440px;
-            border: 1px solid rgba(255, 133, 162, 0.2); /* เพิ่มขอบสีชมพูบางๆ ให้เข้ากับธีม */
-            
-            padding: 3rem 2rem;
+       ..login-card {
+            width: min(100% - 2rem, 780px);
+            padding: 2rem 2.25rem;
             text-align: center;
-            transition: all 0.3s ease-in-out;
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            border-radius: 30px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.98), rgba(255,249,253,0.97) 62%, rgba(248,246,255,0.97));
+            box-shadow: 0 24px 70px rgba(101, 55, 115, 0.16);
+            backdrop-filter: blur(16px);
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
         }
 
         .header-box {
-            margin-bottom: 2rem;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 1.35rem;
+            margin-bottom: 1.8rem;
+            padding: 1.35rem;
+            overflow: hidden;
+            text-align: left;
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            border-radius: 24px;
+            background: linear-gradient(125deg, #ffe1f0 0%, #f2e8ff 54%, #dcf8f5 100%);
+        }
+
+        .header-box::after {
+            content: "";
+            position: absolute;
+            top: -68px;
+            right: -42px;
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255, 61, 154, 0.16), rgba(106, 92, 255, 0.16));
+            filter: blur(2px);
+            pointer-events: none;
         }
 
         .logo-wrapper {
-            width: 130px;
-            height: 130px;
-            margin: 0 auto 1.25rem;
-            background: var(--white);
-            border-radius: 50%;
+            position: relative;
+            z-index: 1;
+            flex: 0 0 148px;
+            width: 148px;
+            height: 148px;
+            margin: 0;
             padding: 5px;
-            box-shadow: var(--shadow-sm);
-            border: 3px solid var(--pink-neon);
-            display: flex;
-            align-items: center;
-            justify-content: center;
             overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.88);
+            box-shadow: 0 10px 24px rgba(129, 68, 125, 0.16);
         }
 
         .logo-img {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            border-radius: 50%;
+            border-radius: 17px;
+            object-fit: cover;
+        }
+
+        .header-copy {
+            position: relative;
+            z-index: 1;
+            min-width: 0;
         }
 
         .title-main {
-            color: var(--pink-neon);
+            margin-bottom: 0.4rem;
+            color: #b62078;
+            font-size: clamp(1.05rem, 2.5vw, 1.45rem);
             font-weight: 600;
-            font-size: 1.35rem;
-            margin-bottom: 0.3rem;
+            line-height: 1.25;
         }
 
         .title-sub {
-            color: var(--gray-text);
+            color: #51485c;
             font-size: 0.9rem;
-            line-height: 1.4;
+            line-height: 1.45;
         }
 
-        .form-label {
+        .login-card > #loginState,
+        .login-card > #requestState,
+        .login-card > #changeState {
+            width: min(100%, 560px);
+            margin-inline: auto;
+        }
+
+        form-label {
             display: block;
             text-align: left;
             font-size: 0.85rem;
@@ -137,7 +171,7 @@
 
         .form-control:focus {
             border-color: var(--pink-neon);
-            box-shadow: 0 0 0 4px rgba(255, 20, 147, 0.15);
+            box-shadow: 0 0 0 4px rgba(169, 77, 210, 0.13);
             outline: none;
         }
 
@@ -147,7 +181,7 @@
         }
 
         .btn-submit {
-            background: linear-gradient(45deg, var(--pink-primary), var(--pink-neon));
+            background: linear-gradient(110deg, #d747a0 0%, #a94dd2 55%, #6a5cff 100%);
             color: var(--white);
             border: none;
             border-radius: 12px;
@@ -207,8 +241,12 @@
         }
 
         @media (max-width: 480px) {
-            .login-card { padding: 2rem 1.25rem; margin: 15px; }
-            .logo-wrapper { width: 110px; height: 110px; }
+            .login-card { width: calc(100% - 1.25rem); padding: 1.2rem 0.9rem; border-radius: 24px; }
+            .header-box { gap: 0.85rem; padding: 1rem; border-radius: 20px; }
+            .logo-wrapper { flex-basis: 90px; width: 90px; height: 90px; border-radius: 19px; }
+            .logo-img { border-radius: 12px; }
+            .title-main { font-size: 1.02rem; }
+            .title-sub { font-size: 0.8rem; }
         }
     </style>
 </head>
@@ -231,9 +269,11 @@
         <div class="logo-wrapper">
             <img src="./it_team_icon.jpg" alt="IT Team Icon" class="logo-img">
         </div>
-        <div class="title-main">IT TECHNICIAN & SUPPORT SYSTEMS</div>
-        <div class="title-sub fw-medium">โรงพยาบาลอุดรธานี</div>
-        <div class="title-sub" style="font-size: 0.75rem; color: var(--gray-text);">กลุ่มงาน:เทคโนโลยีสารสนเทศทางการแพทย์</div>
+        <div class="header-copy">
+            <div class="title-main">IT TECHNICIAN & SUPPORT SYSTEMS</div>
+            <div class="title-sub fw-medium">โรงพยาบาลอุดรธานี</div>
+            <div class="title-sub" style="font-size: 0.75rem; color: var(--gray-text);">กลุ่มงาน:เทคโนโลยีสารสนเทศทางการแพทย์</div>
+        </div>
     </div>
 
     <!-- STATE 1: LOGIN -->
@@ -557,4 +597,6 @@
 </script>
 </body>
 </html>
+
+
 
