@@ -38,9 +38,14 @@
           /* นำไปใส่ในไฟล์ CSS หลัก หรือใส่ใน <style> ของหน้า main_menu.html */
         body {
             font-family: 'Kanit', sans-serif;
-            background: radial-gradient(ellipse at 12% 8%, rgba(255, 77, 164, 0.28), transparent 38%), radial-gradient(ellipse at 90% 88%, rgba(105, 92, 255, 0.19), transparent 42%), linear-gradient(135deg, #fff0f7 0%, #f3efff 52%, #e6fbf8 100%);
+            background: linear-gradient(180deg, #ff1493 0%, #ffffff 100%);
             min-height: 100vh;
+            min-height: 100dvh;
             margin: 0;
+            padding: 1rem 0;
+            padding-top: max(1rem, env(safe-area-inset-top, 0px));
+            padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+            -webkit-text-size-adjust: 100%;
             background-attachment: fixed; /* ล็อกพื้นหลังให้อยู่กับที่เมื่อสกรอลล์ */
             display: flex;
             align-items: center;
@@ -62,7 +67,7 @@
             pointer-events: none;
         }
 
-       ..login-card {
+       .login-card {
             width: min(100% - 2rem, 780px);
             padding: 2rem 2.25rem;
             text-align: center;
@@ -150,7 +155,7 @@
             margin-inline: auto;
         }
 
-        form-label {
+        .form-label {
             display: block;
             text-align: left;
             font-size: 0.85rem;
@@ -166,7 +171,7 @@
             border: 1.5px solid var(--pink-light);
             background: var(--white);
             transition: all 0.3s ease;
-            font-size: 0.95rem;
+            font-size: 1rem;
         }
 
         .form-control:focus {
@@ -240,7 +245,17 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        @media (max-width: 480px) {
+        .login-footer {
+            margin-top: 1.4rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid rgba(214, 51, 132, 0.12);
+            color: #756777;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            text-align: center;
+        }
+        @media (max-width: 600px) {
+            body { align-items: flex-start; }
             .login-card { width: calc(100% - 1.25rem); padding: 1.2rem 0.9rem; border-radius: 24px; }
             .header-box { gap: 0.85rem; padding: 1rem; border-radius: 20px; }
             .logo-wrapper { flex-basis: 90px; width: 90px; height: 90px; border-radius: 19px; }
@@ -349,6 +364,7 @@
         <div class="divider" id="changeDivider"></div>
         <span class="btn-link-action" id="btnBackToLogin" onclick="switchState('loginState')"><i class="fa-solid fa-circle-arrow-left me-1"></i>กลับไปหน้าเข้าสู่ระบบ</span>
     </div>
+    <footer class="login-footer">© IT Maintenance &amp; Service · โรงพยาบาลอุดรธานี</footer>
 </div>
 
 <!-- POPUP MODAL -->
@@ -597,6 +613,9 @@
 </script>
 </body>
 </html>
+
+
+
 
 
 
