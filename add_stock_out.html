@@ -133,6 +133,8 @@
         .tab-btn.active { border-bottom: 3px solid var(--pink-primary); color: var(--pink-dark); font-weight: 600; background: linear-gradient(to top, rgba(255, 133, 162, 0.1), transparent); }
         
         #loadingOverlay { display: none; position: fixed; inset: 0; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; }
+        /* ให้ SweetAlert2 แสดงเหนือ modal ฟอร์ม (z-index 2000/9999) */
+        .swal2-container { z-index: 10050 !important; }
         .spinner { border: 4px solid rgba(255, 133, 162, 0.2); border-top: 4px solid var(--pink-primary); border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; box-shadow: 0 0 15px rgba(255, 133, 162, 0.3); }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         
@@ -151,7 +153,7 @@
         @media print {
             body { background: white; padding: 0; margin: 0; }
             .no-print, header, nav, #loadingOverlay { display: none !important; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        /*   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             
             body.print-mode-landscape { page: landscapePrint; }
             @page landscapePrint { size: landscape; margin: 10mm; }
@@ -1157,17 +1159,109 @@
         }
 
         async function searchAsset() {
-            let q = document.getElementById('assetQuery').value.trim();
+            const q = document.getElementById('assetQuery').value.trim();
             const sourceType = document.getElementById('Source_Type').value;
             const area = document.getElementById('resultsArea');
-            if (!area) return;
-            
+            if (!area || !q) return;
+
             area.innerHTML = '<div class="p-6 text-center"><div class="spinner mx-auto border-2 w-8 h-8 mb-2"></div><p class="text-xs text-gray-400">กำลังค้นหาฐานข้อมูล...</p></div>';
             area.classList.remove('hidden');
-        
-            try {
+
+            const searchBackend = async () => {
                 const res = await fetchAPI(`${SCRIPT_URL}?action=searchAsset&query=${encodeURIComponent(q)}&sourceType=${encodeURIComponent(sourceType)}`);
-                const assetResults = Array.isArray(res) ? res : (res.data || []);
+                return Array.isArray(res) ? res : (res.data || []);
+            };
+
+            const withTimeout = async (promise, timeoutMs, operation) => {
+                let timer;
+                try {
+                    return await Promise.race([
+                        Promise.resolve(promise),
+                        new Promise((_, reject) => {
+                            timer = setTimeout(() => reject(new Error(`${operation} timeout`)), timeoutMs);
+                        })
+                    ]);
+                } finally {
+                    clearTimeout(timer);
+                }
+            };
+
+            const pickValue = (...values) => values.find(value =>
+                value !== undefined && value !== null && String(value).trim() !== ''
+            );
+
+            const normalizeLocalAsset = (record) => {
+                const detail = record.Asset_Detail || record.rawData || {};
+                let assetID = pickValue(record.AssetID, detail.AssetID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
+                if (String(assetID).startsWith('TEMP_KEY_')) {
+                    assetID = pickValue(record.NoID, record.NOID, detail.AssetID, detail.NoID, detail.NOID, '');
+                }
+                const description = pickValue(
+                    record.FullDescription, record.Asset_FullDescription, record.Spec_Detai, record.Spec_Detail,
+                    detail.FullDescription, detail.Asset_FullDescription, detail.Spec_Detai, detail.Spec_Detail,
+                    record.Asset_Name, detail.Asset_Name, record.Name, detail.Name, '-'
+                );
+                return {
+                    ...record,
+                    AssetID: assetID,
+                    NoID: pickValue(record.NoID, detail.NoID, record.NOID, detail.NOID, ''),
+                    NOID: pickValue(record.NOID, detail.NOID, record.NoID, detail.NoID, ''),
+                    Serial: pickValue(record.Serial, record.Serial_No, record.SN, detail.Serial, detail.Serial_No, detail.SN, ''),
+                    FullDescription: description,
+                    Spec_Detai: pickValue(record.Spec_Detai, record.Spec_Detail, detail.Spec_Detai, detail.Spec_Detail, description),
+                    AgeInfo: pickValue(record.AgeInfo, record.Asset_AgeInfo, detail.AgeInfo, detail.Asset_AgeInfo, detail['อายุ'], '-'),
+                    Inv_ID: pickValue(record.Inv_ID, record.inv_id, detail.Inv_ID, detail.inv_id, ''),
+                    InvStatus: pickValue(record.InvStatus, record.Inv_Status, detail.InvStatus, detail.Inv_Status, 'รอจ่าย'),
+                    Asset_Type: pickValue(record.Asset_Type, record.Type_ID, detail.Asset_Type, detail.Type_ID, ''),
+                    Asset_Type_Name: pickValue(record.Asset_Type_Name, record.Asset_Type_Group, detail.Asset_Type_Name, detail.Asset_Type_Group, ''),
+                    Inv_Image_ID: pickValue(record.Inv_Image_ID, detail.Inv_Image_ID, ''),
+                    Image_FileId: pickValue(record.Image_FileId, record.imageFileId, record.ImageFileId, detail.Image_FileId, detail.imageFileId, detail.ImageFileId, ''),
+                    Image_URL: pickValue(record.Image_URL, record.ImageUrl, detail.Image_URL, detail.ImageUrl, '')
+                };
+            };
+
+            try {
+                const serverOnlySources = ['คลังสำรอง/Spar', 'คลังครุภัณฑ์ใหม่'];
+                let assetResults;
+
+                if (serverOnlySources.includes(sourceType)) {
+                    assetResults = await searchBackend();
+                } else {
+                    try {
+                        if (typeof idbApp === 'undefined' || typeof idbApp.getAllAssets !== 'function') {
+                            throw new Error('IndexedDB helper unavailable');
+                        }
+
+                        const db = idbApp.db || await withTimeout(idbApp.init(), 2000, 'IndexedDB open');
+                        if (!db) throw new Error('IndexedDB unavailable');
+
+                        if (!Array.isArray(window.addStockOutLocalAssetCache) || window.addStockOutLocalAssetCache.length === 0) {
+                            const localData = await withTimeout(idbApp.getAllAssets(), 3000, 'IndexedDB read');
+                            if (!Array.isArray(localData) || localData.length === 0) {
+                                throw new Error('IndexedDB cache is empty');
+                            }
+                            window.addStockOutLocalAssetCache = localData
+                                .filter(record => record && typeof record === 'object')
+                                .map(normalizeLocalAsset);
+                        }
+
+                        const query = q.toLocaleLowerCase();
+                        assetResults = window.addStockOutLocalAssetCache.filter(item => {
+                            const searchableValues = [
+                                item.AssetID, item.NoID, item.NOID, item.Serial,
+                                item.FullDescription, item.Spec_Detai,
+                                item.Asset_Name, item.Asset_Type_Name
+                            ];
+                            return searchableValues.some(value =>
+                                String(value || '').toLocaleLowerCase().includes(query)
+                            );
+                        });
+                    } catch (localError) {
+                        console.warn('[StockOut] IndexedDB search unavailable; using backend search.', localError);
+                        assetResults = await searchBackend();
+                    }
+                }
+
                 area.innerHTML = '';
                 if (!assetResults || assetResults.length === 0) {
                     area.innerHTML = '<p class="text-center p-4 text-xs font-bold text-gray-400 uppercase tracking-widest">ไม่พบรหัสครุภัณฑ์นี้</p>';
@@ -1177,7 +1271,7 @@
                 assetResults.forEach(item => {
                     const d = document.createElement('div');
                     d.className = "p-3.5 bg-white rounded-2xl border border-pink-100 flex justify-between items-center cursor-pointer shadow-sm hover:border-pink-300 transition-all mb-2";
-                    
+
                     const itemID = item.AssetID || item.NoID || item.NOID;
                     const highlightedID = highlightText(itemID, q);
                     const serialText = item.Serial ? String(item.Serial) : "-";
@@ -1196,9 +1290,11 @@
                     d.onclick = () => openAssetModal(item, -1);
                     area.appendChild(d);
                 });
-            } catch(e) { area.innerHTML = '<p class="text-center text-red-400 text-xs p-4">เกิดข้อผิดพลาดในการเชื่อมต่อค้นหาข้อมูล</p>'; }
+            } catch (e) {
+                console.error('[StockOut] Search error:', e);
+                area.innerHTML = '<p class="text-center text-red-400 text-xs p-4">เกิดข้อผิดพลาดในการเชื่อมต่อค้นหาข้อมูล</p>';
+            }
         }
-
         function setupImagePreview() {
             ['modalImgUpload', 'modalImgCamera'].forEach(inputId => {
                 document.getElementById(inputId).addEventListener('change', async function(e) {
@@ -2042,3 +2138,8 @@
     </script>
 </body>
 </html>
+
+
+
+
+
