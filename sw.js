@@ -2,7 +2,7 @@
    sw.js : Service Worker สำหรับจัดการ Offline Cache (IT-UDH PWA)
    ========================================================================== */
 
-const CACHE_NAME = 'it-udh-pwa-v3';
+const CACHE_NAME = 'it-udh-pwa-v4';
 
 // 1. เพิ่มไฟล์ระบบหลักให้ครอบคลุมทุกไฟล์ที่ต้องใช้ขณะออฟไลน์
 const urlsToCache = [
@@ -16,8 +16,8 @@ const urlsToCache = [
   './invstock.js',
   './manifest.json',
   './favicon.ico',
-  './logo512.png',
-  './logo003v11.png'
+  './icon-192x192.png',
+  './icon-512x512.png'
 ];
 
 // 1. Install Event : ดาวน์โหลดและบันทึก Assets ตั้งต้น
