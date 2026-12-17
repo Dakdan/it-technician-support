@@ -324,10 +324,9 @@
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Source_Type"><i class="fa-solid fa-turn-down text-pink-400 w-5"></i> เลือกแหล่งที่มา (Source INV) <span class="text-pink-500">*</span></label>
                         <select id="Source_Type" required class="w-full px-4 py-3 border border-pink-200 rounded-2xl text-sm bg-white/70 focus:bg-white focus:border-pink-400 outline-none transition-all shadow-sm header-input">
                             <option value="">-- เลือกแหล่งครุภัณฑ์ --</option>
-                            <option value="คลังสำรอง/Spar">คลังสำรอง/Spar</option>
-                            <option value="คลังครุภัณฑ์ใหม่">คลังครุภัณฑ์ใหม่</option>
+                            <option value="คลังสำรอง/Spar">ครุภัณฑ์ในคลัง/Spar</option>                            
                             <option value="ครุภัณฑ์นอกคลัง">ครุภัณฑ์นอกคลัง</option>                            
-                            <option value="จำหน่าย/แทงจำหน่าย">จำหน่าย/แทงจำหน่าย</option>
+                            
                         </select>
                     </div>
 
@@ -345,9 +344,8 @@
                     <div class="form-group">
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Reference_No"><i class="fa-solid fa-hashtag text-pink-400 w-5"></i> หมายเหตุ/อ้างอิง (Reference_No)</label>
                         <select id="Reference_No" class="w-full header-input" autocomplete="off">
-                            <option value="ทดแทน/ชำรุดจากงานซ่อม" selected>ทดแทน/ชำรุดจากงานซ่อม</option>
                             <option value="JOBE_PRO_ID-1/สงคืนพัสดุ-01-2570">JOBE_PRO_ID-1/สงคืนพัสดุ-01-2570</option>
-                            <option value="ทดแทน/แผนจัดสรรค์ 2570">ทดแทน/แผนจัดสรรค์ 2570</option>
+                           
                         </select>
                         <p class="mt-1 text-[10px] text-gray-400">เลือกจากรายการ หรือพิมพ์เพื่อเพิ่มรายการใหม่</p>
                     </div>
@@ -585,12 +583,9 @@
                 <div>
                     <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">เลือกอุปกรณ์ต่อพ่วง (Item_ID) <span class="text-red-500">*</span></label>
                     <select id="periItemID" class="w-full p-3 border-2 border-purple-100 rounded-xl bg-white focus:border-purple-400 outline-none text-sm">
-                        <option value="CAT-0002-00001" data-name="Keyboard">CAT-0002-00001 : Keyboard</option>
-                        <option value="CAT-0002-00002" data-name="Mouse">CAT-0002-00002 : Mouse</option>
-                        <option value="CAT-0002-00003" data-name="Webcam">CAT-0002-00003 : Webcam</option>
-                        <option value="CAT-0002-00004" data-name="Speaker">CAT-0002-00004 : Speaker</option>
-                        <option value="CAT-0002-00005" data-name="Headset">CAT-0002-00005 : Headset</option>
-                        <option value="CAT-0002-00006" data-name="Microphone">CAT-0002-00006 : Microphone</option>
+                        <option value="CAT-0005-00004" data-name="HDD 3.5"">CAT-0005-00004 : HDD 3.5"</option>
+                        <option value="CAT-0005-00003" data-name="HDD 2.5"">CAT-0005-00003 : HDD 2.5"</option>
+                        <option value="CAT-0005-00001" data-name="SSD SATA">CAT-0005-00001 : SSD SATA</option>
                     </select>
                 </div>
 
