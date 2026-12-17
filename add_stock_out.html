@@ -270,14 +270,14 @@
                     <div class="w-16 h-16 mx-auto bg-pink-100 rounded-2xl flex items-center justify-center mb-3 text-pink-500 text-3xl">
                         <i class="fa-solid fa-box-open"></i>
                     </div>
-                    <h3 class="text-gray-600 font-medium text-sm">จ่ายออกทั้งหมด (บิล)</h3>
+                    <h3 class="text-gray-600 font-medium text-sm">รายการทั้งหมด (บิล)</h3>
                     <p id="summaryTotalStockIn" class="text-4xl font-bold text-pink-600 mt-1">-</p>
                 </div>
                 <div class="bg-gradient-to-br from-purple-50 to-white p-6 rounded-3xl text-center shadow-sm border border-purple-100">
                     <div class="w-16 h-16 mx-auto bg-purple-100 rounded-2xl flex items-center justify-center mb-3 text-purple-500 text-3xl">
                         <i class="fa-solid fa-warehouse"></i>
                     </div>
-                    <h3 class="text-gray-600 font-medium text-sm">คลังครุภัณฑ์ (ทั้งหมด)</h3>
+                    <h3 class="text-gray-600 font-medium text-sm">จำนวนครุภัณฑ์ (ทั้งหมด)</h3>
                     <p id="summaryTotalInventory" class="text-4xl font-bold text-purple-600 mt-1">-</p>
                 </div>
                 <div class="bg-gradient-to-br from-emerald-50 to-white p-6 rounded-3xl text-center shadow-sm border border-emerald-100">
@@ -295,7 +295,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-full bg-pink-100 text-pink-500 flex items-center justify-center"><i class="fa-solid fa-file-invoice"></i></div>
-                    <h3 class="text-lg md:text-xl font-bold text-gray-800">สร้างเอกสารจ่ายออก</h3>
+                    <h3 class="text-lg md:text-xl font-bold text-gray-800">สร้างเอกสารส่งคืน</h3>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full text-xs font-bold border border-indigo-200 shadow-sm flex items-center gap-1.5">
@@ -324,7 +324,7 @@
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Source_Type"><i class="fa-solid fa-turn-down text-pink-400 w-5"></i> เลือกแหล่งที่มา (Source INV) <span class="text-pink-500">*</span></label>
                         <select id="Source_Type" required class="w-full px-4 py-3 border border-pink-200 rounded-2xl text-sm bg-white/70 focus:bg-white focus:border-pink-400 outline-none transition-all shadow-sm header-input">
                             <option value="">-- เลือกแหล่งครุภัณฑ์ --</option>
-                            <option value="คลังสำรอง/Spar">ครุภัณฑ์ในคลัง/Spar</option>                            
+                            <option value="ครุภัณฑ์ในคลัง">ครุภัณฑ์ในคลัง</option>                            
                             <option value="ครุภัณฑ์นอกคลัง">ครุภัณฑ์นอกคลัง</option>                            
                             
                         </select>
@@ -485,7 +485,7 @@
         <!-- ปุ่มแท็บ: จ่ายออก -->
         <div onclick="switchTab('stockin')" class="nav-item active flex flex-col items-center justify-center flex-1 py-1" id="nav-stockin">
             <i class="fa-solid fa-boxes-packing text-lg"></i>
-            <span class="text-[10px] mt-0.5">จ่ายออก</span>
+            <span class="text-[10px] mt-0.5">ลงทะเบียน</span>
         </div>
     
         <!-- ปุ่มแท็บ: ประวัติ -->
@@ -581,7 +581,7 @@
                 </div>
 
                 <div>
-                    <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">เลือกอุปกรณ์ต่อพ่วง (Item_ID) <span class="text-red-500">*</span></label>
+                    <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">เลือกอุปกรณ์ (Item_ID) <span class="text-red-500">*</span></label>
                     <select id="periItemID" class="w-full p-3 border-2 border-purple-100 rounded-xl bg-white focus:border-purple-400 outline-none text-sm">
                         <option value="CAT-0005-00004" data-name="HDD 3.5"">CAT-0005-00004 : HDD 3.5"</option>
                         <option value="CAT-0005-00003" data-name="HDD 2.5"">CAT-0005-00003 : HDD 2.5"</option>
@@ -614,7 +614,7 @@
             <div class="p-4 border-t border-gray-100 flex justify-end gap-3 bg-gray-50">
                 <button onclick="closeModal('peripheralModal')" class="px-4 py-2 bg-white border border-gray-300 rounded-xl font-medium text-gray-600 text-xs">ยกเลิก</button>
                 <button onclick="savePeripheral()" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm">
-                    <i class="fa-solid fa-save"></i> บันทึกอุปกรณ์ต่อพ่วง
+                    <i class="fa-solid fa-save"></i> บันทึกอุปกรณ์
                 </button>
             </div>
         </div>
@@ -625,7 +625,7 @@
         <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-5 border border-pink-200">
             <div class="text-center mb-2">
                 <div class="w-16 h-16 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-3"><i class="fa-solid fa-file-signature"></i></div>
-                <h3 class="text-xl font-bold text-gray-800">ยืนยันการจ่ายมอบ</h3>
+                <h3 class="text-xl font-bold text-gray-800">ยืนยันการลงทะเบียน</h3>
                 <p class="text-sm text-gray-500 mt-1">บิลอ้างอิง: <span id="sigStockNo" class="font-bold text-pink-600 bg-pink-50 px-2 py-0.5 rounded"></span></p>
             </div>
             
@@ -679,7 +679,7 @@
     <!-- Print Area: Landscape A4 -->
     <div class="print-only-landscape p-8 text-black bg-white" id="printAreaLandscape">
         <div class="text-center mb-6 border-b-2 border-black pb-4 relative">
-            <h1 class="text-2xl font-bold mb-1">ใบบันทึกจ่ายออกครุภัณฑ์คอมพิวเตอร์</h1>
+            <h1 class="text-2xl font-bold mb-1">ใบบันทึกส่งคืนครุภัณฑ์คอมพิวเตอร์</h1>
             <h2 class="text-lg">โรงพยาบาลอุดรธานี</h2>
             <p class="text-sm">กลุ่มงานเทคโนโลยีสารสนเทศทางการแพทย์</p>
             <div class="absolute top-0 right-0 border-2 border-black p-2 text-xl font-bold">
