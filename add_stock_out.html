@@ -17,7 +17,7 @@
     
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>คลังครุภัณฑ์คอมพิวเตอร์ (จ่ายออก) | โรงพยาบาลอุดรธานี</title>
+    <title>ทะเบียนส่งคืนครุภัณฑ์คอมพิวเตอร์ (ส่งคืน) | โรงพยาบาลอุดรธานี</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -256,10 +256,10 @@
                 <i class="fa-solid fa-chart-pie"></i> สรุปรายการ
             </button>
             <button onclick="switchTab('stockin')" id="tab-stockin" class="tab-btn active flex-1 py-3 px-4 text-xs md:text-sm font-bold flex items-center justify-center gap-2 rounded-xl transition-all">
-                <i class="fa-solid fa-boxes-packing"></i> บันทึกจ่ายออก (Stock Out)
+                <i class="fa-solid fa-boxes-packing"></i> บันทึกส่งคืน (Stock Out)
             </button>
             <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex-1 py-3 px-4 text-xs md:text-sm font-bold flex items-center justify-center gap-2 rounded-xl transition-all">
-                <i class="fa-solid fa-clock-rotate-left"></i> ประวัติจ่ายออก
+                <i class="fa-solid fa-clock-rotate-left"></i> ประวัติส่งคืน
             </button>
         </div>
 
@@ -270,14 +270,14 @@
                     <div class="w-16 h-16 mx-auto bg-pink-100 rounded-2xl flex items-center justify-center mb-3 text-pink-500 text-3xl">
                         <i class="fa-solid fa-box-open"></i>
                     </div>
-                    <h3 class="text-gray-600 font-medium text-sm">จ่ายออกทั้งหมด (บิล)</h3>
+                    <h3 class="text-gray-600 font-medium text-sm">รายการส่งคืนทั้งหมด (บิล)</h3>
                     <p id="summaryTotalStockIn" class="text-4xl font-bold text-pink-600 mt-1">-</p>
                 </div>
                 <div class="bg-gradient-to-br from-purple-50 to-white p-6 rounded-3xl text-center shadow-sm border border-purple-100">
                     <div class="w-16 h-16 mx-auto bg-purple-100 rounded-2xl flex items-center justify-center mb-3 text-purple-500 text-3xl">
                         <i class="fa-solid fa-warehouse"></i>
                     </div>
-                    <h3 class="text-gray-600 font-medium text-sm">คลังครุภัณฑ์ (ทั้งหมด)</h3>
+                    <h3 class="text-gray-600 font-medium text-sm">จำนวนครุภัณฑ์ (ทั้งหมด)</h3>
                     <p id="summaryTotalInventory" class="text-4xl font-bold text-purple-600 mt-1">-</p>
                 </div>
                 <div class="bg-gradient-to-br from-emerald-50 to-white p-6 rounded-3xl text-center shadow-sm border border-emerald-100">
@@ -324,10 +324,9 @@
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Source_Type"><i class="fa-solid fa-turn-down text-pink-400 w-5"></i> เลือกแหล่งที่มา (Source INV) <span class="text-pink-500">*</span></label>
                         <select id="Source_Type" required class="w-full px-4 py-3 border border-pink-200 rounded-2xl text-sm bg-white/70 focus:bg-white focus:border-pink-400 outline-none transition-all shadow-sm header-input">
                             <option value="">-- เลือกแหล่งครุภัณฑ์ --</option>
-                            <option value="คลังสำรอง/Spar">คลังสำรอง/Spar</option>
-                            <option value="คลังครุภัณฑ์ใหม่">คลังครุภัณฑ์ใหม่</option>
+                            <option value="คลังครุภัณฑ์ใหม่">คลังครุภัณฑ์จากคลัง</option>
                             <option value="ครุภัณฑ์นอกคลัง">ครุภัณฑ์นอกคลัง</option>                            
-                            <option value="จำหน่าย/แทงจำหน่าย">จำหน่าย/แทงจำหน่าย</option>
+                            
                         </select>
                     </div>
 
@@ -344,10 +343,9 @@
 
                     <div class="form-group">
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Reference_No"><i class="fa-solid fa-hashtag text-pink-400 w-5"></i> หมายเหตุ/อ้างอิง (Reference_No)</label>
-                        <select id="Reference_No" class="w-full header-input" autocomplete="off">
-                            <option value="ทดแทน/ชำรุดจากงานซ่อม" selected>ทดแทน/ชำรุดจากงานซ่อม</option>
+                        <select id="Reference_No" class="w-full header-input" autocomplete="off">                            
                             <option value="JOBE_PRO_ID-1/สงคืนพัสดุ-01-2570">JOBE_PRO_ID-1/สงคืนพัสดุ-01-2570</option>
-                            <option value="ทดแทน/แผนจัดสรรค์ 2570">ทดแทน/แผนจัดสรรค์ 2570</option>
+                            
                         </select>
                         <p class="mt-1 text-[10px] text-gray-400">เลือกจากรายการ หรือพิมพ์เพื่อเพิ่มรายการใหม่</p>
                     </div>
@@ -388,7 +386,7 @@
                 <div class="mb-6 relative z-20">
                     <div class="flex items-center gap-2 mb-2">
                         <i class="fa-solid fa-magnifying-glass text-pink-500"></i>
-                        <h3 class="font-bold text-gray-800">ค้นหาครุภัณฑ์เพื่อเพิ่มลงรายการจ่ายออก</h3>
+                        <h3 class="font-bold text-gray-800">ค้นหาครุภัณฑ์เพื่อเพิ่มลงรายการส่งคืน</h3>
                     </div>
                     <div class="relative w-full">
                         <input type="text" id="assetQuery" onkeyup="debouncedSearch()" class="w-full pl-12 pr-12 py-3.5 border-2 border-pink-100 rounded-2xl text-sm bg-white focus:border-pink-400 focus:ring-4 focus:ring-pink-100 outline-none transition-all shadow-sm" placeholder="พิมพ์ Asset ID, S/N หรือชื่อ เพื่อค้นหา... (Live Search)">
@@ -437,7 +435,7 @@
         <div id="content-history" class="hidden animate-fade-in">
             <div class="flex items-center gap-2 mb-5">
                 <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-500 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                <h3 class="text-lg md:text-xl font-bold text-gray-800">ประวัติจ่ายออก</h3>
+                <h3 class="text-lg md:text-xl font-bold text-gray-800">ประวัติส่งคืน</h3>
             <div class="mb-4 bg-white p-3 rounded-2xl border border-blue-100 shadow-sm">
                 <label for="historyAssetSearch" class="block text-xs font-bold text-gray-700 mb-1.5"><i class="fa-solid fa-magnifying-glass text-blue-500 mr-1"></i> ค้นหา Asset_ID (ค้นหาบางส่วนได้)</label>
                 <div class="flex gap-2">
@@ -487,7 +485,7 @@
         <!-- ปุ่มแท็บ: จ่ายออก -->
         <div onclick="switchTab('stockin')" class="nav-item active flex flex-col items-center justify-center flex-1 py-1" id="nav-stockin">
             <i class="fa-solid fa-boxes-packing text-lg"></i>
-            <span class="text-[10px] mt-0.5">จ่ายออก</span>
+            <span class="text-[10px] mt-0.5">ลงทะเบียน</span>
         </div>
     
         <!-- ปุ่มแท็บ: ประวัติ -->
@@ -525,7 +523,7 @@
                 <div>
                     <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">สถานะ <span class="text-red-500">*</span></label>
                     <select id="modalStatus" class="w-full p-3 border-2 border-pink-100 rounded-xl bg-white focus:border-pink-400 outline-none">
-                         <option value="รอส่งคืน">รอส่งคืน</option>
+                         <option value="รอส่งคืน">เตรียมส่งคืน</option>
                     </select>
                 </div>
 
@@ -571,7 +569,7 @@
     <div id="peripheralModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[2000] flex justify-center items-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-purple-200 flex flex-col max-h-[90vh]">
             <div class="bg-gradient-to-r from-purple-50 to-pink-50 p-5 border-b border-purple-100 flex justify-between items-center">
-                <h3 class="text-lg font-bold text-purple-700 flex items-center gap-2"><i class="fa-solid fa-plug"></i> เพิ่มอุปกรณ์ต่อพ่วง (Peripherals)</h3>
+                <h3 class="text-lg font-bold text-purple-700 flex items-center gap-2"><i class="fa-solid fa-plug"></i> เพิ่มอุปกรณ์ถอดเก็บเป็นอะไหล่ (Peripherals)</h3>
                 <button onclick="closeModal('peripheralModal')" class="w-8 h-8 rounded-full bg-white text-gray-400 hover:text-red-500 flex items-center justify-center shadow-sm"><i class="fa-solid fa-times"></i></button>
             </div>
             
@@ -585,12 +583,14 @@
                 <div>
                     <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">เลือกอุปกรณ์ต่อพ่วง (Item_ID) <span class="text-red-500">*</span></label>
                     <select id="periItemID" class="w-full p-3 border-2 border-purple-100 rounded-xl bg-white focus:border-purple-400 outline-none text-sm">
-                        <option value="CAT-0002-00001" data-name="Keyboard">CAT-0002-00001 : Keyboard</option>
-                        <option value="CAT-0002-00002" data-name="Mouse">CAT-0002-00002 : Mouse</option>
-                        <option value="CAT-0002-00003" data-name="Webcam">CAT-0002-00003 : Webcam</option>
-                        <option value="CAT-0002-00004" data-name="Speaker">CAT-0002-00004 : Speaker</option>
-                        <option value="CAT-0002-00005" data-name="Headset">CAT-0002-00005 : Headset</option>
-                        <option value="CAT-0002-00006" data-name="Microphone">CAT-0002-00006 : Microphone</option>
+                        <option value="CAT-0005-00001" data-name="SSD SATA">CAT-0005-00001 : SSD SATA</option>
+                        <option value="CAT-0005-00003" data-name="HDD 2.5">CAT-0005-00003 : HDD 2.5"</option>
+                        <option value="CAT-0005-00004" data-name="HDD 3.5">CAT-0005-00004 : HDD 3.5"</option>
+                     
+
+
+
+
                     </select>
                 </div>
 
@@ -630,7 +630,7 @@
         <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-5 border border-pink-200">
             <div class="text-center mb-2">
                 <div class="w-16 h-16 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-3"><i class="fa-solid fa-file-signature"></i></div>
-                <h3 class="text-xl font-bold text-gray-800">ยืนยันการจ่ายมอบ</h3>
+                <h3 class="text-xl font-bold text-gray-800">ยืนยันการรับมอบ</h3>
                 <p class="text-sm text-gray-500 mt-1">บิลอ้างอิง: <span id="sigStockNo" class="font-bold text-pink-600 bg-pink-50 px-2 py-0.5 rounded"></span></p>
             </div>
             
