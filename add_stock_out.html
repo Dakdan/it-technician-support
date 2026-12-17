@@ -153,7 +153,7 @@
         @media print {
             body { background: white; padding: 0; margin: 0; }
             .no-print, header, nav, #loadingOverlay { display: none !important; }
-        /*   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             
             body.print-mode-landscape { page: landscapePrint; }
             @page landscapePrint { size: landscape; margin: 10mm; }
@@ -1795,33 +1795,90 @@
         function printAssetStickers(itemsToPrint) {
             if (!itemsToPrint || !itemsToPrint.length) return Swal.fire('แจ้งเตือน', 'ไม่พบรายการครุภัณฑ์สำหรับพิมพ์สติ๊กเกอร์', 'warning');
             const area = document.getElementById('printAreaStickers');
+            if (!area) return Swal.fire('แจ้งเตือน', 'ไม่พบพื้นที่พิมพ์สติ๊กเกอร์', 'warning');
             area.innerHTML = '';
+
+            const pickValue = (...values) => values.find(value =>
+                value !== undefined && value !== null && String(value).trim() !== ''
+            );
+
             itemsToPrint.forEach(item => {
-                const invId = item.Inv_ID || item.inv_id || '-';
-                const noid = item.NOID || item.NoID || item.Asset_No || '-';
-                const assetId = item.Asset_ID || item.AssetID || item.AssetId || '-';
-                const serial = item.Serial || item.SN || item.Serial_No || item.SerialNumber || '-';
-                const spec = item.Spec_Detail || item.Spec_Detai || item.FullDescription || '-';
-                const status = item.Inv_Status || item.InvStatus || '-';
-                const sticker = document.createElement('section'); sticker.className = 'asset-sticker';
-                const head = document.createElement('div'); head.className = 'asset-sticker-head';
-                const title = document.createElement('strong'); title.textContent = 'รพ.อุดรธานี (IT)';
+                const detail = item.Asset_Detail || item.rawData || {};
+                let assetId = pickValue(item.Asset_ID, item.AssetId, item.AssetID, detail.Asset_ID, detail.AssetId, detail.AssetID, '');
+                if (String(assetId).startsWith('TEMP_KEY_')) {
+                    assetId = pickValue(item.Asset_ID, item.AssetId, detail.Asset_ID, detail.AssetId, detail.AssetID, '');
+                }
+                const noid = pickValue(item.NOID, item.NoID, item.Asset_No, detail.NOID, detail.NoID, '-');
+                const serial = pickValue(item.Serial, item.SN, item.Serial_No, item.SerialNumber, detail.Serial, detail.SN, detail.Serial_No, '-');
+                const spec = pickValue(item.Spec_Detail, item.Spec_Detai, item.FullDescription, item.Asset_FullDescription,
+                    detail.Spec_Detail, detail.Spec_Detai, detail.FullDescription, detail.Asset_FullDescription, '-');
+                const status = pickValue(item.Inv_Status, item.InvStatus, detail.Inv_Status, detail.InvStatus, '-');
+                const invId = pickValue(item.Inv_ID, item.inv_id, detail.Inv_ID, detail.inv_id, '-');
+                const displayAssetId = assetId || noid || '-';
+
+                const sticker = document.createElement('section');
+                sticker.className = 'asset-sticker';
+                const head = document.createElement('div');
+                head.className = 'asset-sticker-head';
+                const title = document.createElement('strong');
+                title.textContent = 'รพ.อุดรธานี (IT)';
                 head.append(title);
-                const main = document.createElement('div'); main.className = 'asset-sticker-main';
-                const qr = document.createElement('canvas'); qr.className = 'asset-sticker-qr';
-                if (assetId !== '-') new QRious({ element: qr, value: TARGET_URL_BASE + encodeURIComponent(assetId), size: 180, level: 'M' });
-                const fields = document.createElement('div'); fields.className = 'asset-sticker-fields';
-                const statusLine = document.createElement('div'); statusLine.className = 'asset-sticker-status'; statusLine.textContent = status;
-                const assetIdLine = document.createElement('div'); assetIdLine.className = 'asset-sticker-id'; assetIdLine.textContent = assetId;
+
+                const main = document.createElement('div');
+                main.className = 'asset-sticker-main';
+                let qr;
+                if (assetId && !String(assetId).startsWith('TEMP_KEY_')) {
+                    qr = document.createElement('canvas');
+                    qr.className = 'asset-sticker-qr';
+                    try {
+                        if (typeof QRious !== 'undefined') {
+                            new QRious({ element: qr, value: TARGET_URL_BASE + encodeURIComponent(assetId), size: 180, level: 'M' });
+                        } else {
+                            throw new Error('QRious library unavailable');
+                        }
+                    } catch (error) {
+                        console.warn('[Sticker] QR generation unavailable:', error);
+                        qr = document.createElement('div');
+                        qr.className = 'asset-sticker-qr';
+                        qr.style.cssText = 'display:flex;align-items:center;justify-content:center;border:1px dashed #999;font-size:7pt;text-align:center;';
+                        qr.textContent = 'QR ไม่พร้อม';
+                    }
+                } else {
+                    qr = document.createElement('div');
+                    qr.className = 'asset-sticker-qr';
+                    qr.style.cssText = 'display:flex;align-items:center;justify-content:center;border:1px dashed #999;font-size:7pt;text-align:center;';
+                    qr.textContent = 'ไม่มี AssetID';
+                }
+
+                const fields = document.createElement('div');
+                fields.className = 'asset-sticker-fields';
+                const statusLine = document.createElement('div');
+                statusLine.className = 'asset-sticker-status';
+                statusLine.textContent = status;
+                const assetIdLine = document.createElement('div');
+                assetIdLine.className = 'asset-sticker-id';
+                assetIdLine.textContent = displayAssetId;
                 fields.append(statusLine, assetIdLine);
-                [['NOID',noid],['S/N',serial],['Inv_ID',invId]].forEach(([label,value]) => {
-                    const row=document.createElement('div'); row.className='asset-sticker-detail'; row.textContent=label+': '+value; fields.appendChild(row);
+                [['NOID', noid], ['S/N', serial], ['Inv_ID', invId]].forEach(([label, value]) => {
+                    const row = document.createElement('div');
+                    row.className = 'asset-sticker-detail';
+                    row.textContent = label + ': ' + value;
+                    fields.appendChild(row);
                 });
                 main.append(qr, fields);
-                const specLine = document.createElement('div'); specLine.className='asset-sticker-spec'; specLine.textContent='Spec_Detail: '+spec;
-                sticker.append(head,main,specLine); area.appendChild(sticker);
+                const specLine = document.createElement('div');
+                specLine.className = 'asset-sticker-spec';
+                specLine.textContent = 'Spec_Detail: ' + spec;
+                sticker.append(head, main, specLine);
+                area.appendChild(sticker);
             });
-            document.body.classList.add('print-mode-stickers'); window.print(); document.body.classList.remove('print-mode-stickers');
+
+            if (!area.childElementCount) return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับพิมพ์สติ๊กเกอร์', 'warning');
+
+            const cleanupPrintMode = () => document.body.classList.remove('print-mode-stickers');
+            window.addEventListener('afterprint', cleanupPrintMode, { once: true });
+            document.body.classList.add('print-mode-stickers');
+            requestAnimationFrame(() => window.print());
         }
         function saveWithoutSign() {
             if (savedItemsList.length === 0) return Swal.fire('แจ้งเตือน', 'กรุณาเพิ่มรายการครุภัณฑ์ก่อนบันทึก', 'warning');
@@ -2138,6 +2195,7 @@
     </script>
 </body>
 </html>
+
 
 
 
