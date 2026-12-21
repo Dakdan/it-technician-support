@@ -1905,7 +1905,7 @@
             savedItemsList.forEach(item => {
                 tbody.innerHTML += `<tr>
                     <td style="padding: 2px 0;"><strong>${item.AssetID || item.NoID || item.NOID || '-'}</strong><br>${(item.Spec_Detai || item.FullDescription || '').substring(0, 30)}</td>
-                    <td style="text-align: right; vertical-align: top; padding: 2px 0;">${item.InvStatus || item.Inv_Status || 'รอตรวจสอบ'}</td>
+                    <td style="text-align: right; vertical-align: top; padding: 2px 0;">${item.InvStatus || item.Inv_Status || '-'}</td>
                 </tr>`;
             });
         }
