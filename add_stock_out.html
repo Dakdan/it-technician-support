@@ -1396,7 +1396,7 @@
             document.getElementById('modalAssetID').innerText = tempSelectedAsset.AssetID || tempSelectedAsset.NoID || tempSelectedAsset.NOID || '-';
             document.getElementById('modalAge').innerText = tempSelectedAsset.AgeInfo || tempSelectedAsset.Asset_AgeInfo || '-';
             document.getElementById('modalSpec').value = tempSelectedAsset.Spec_Detai || tempSelectedAsset.FullDescription || '-';
-            document.getElementById('modalStatus').value = tempSelectedAsset.InvStatus || tempSelectedAsset.Inv_Status || 'รอจ่าย';
+            document.getElementById('modalStatus').value = tempSelectedAsset.InvStatus || tempSelectedAsset.Inv_Status || 'เตรียมส่งคืน';
             
             const typeSelect = document.getElementById('modalAssetType');
             const currentTypeVal = tempSelectedAsset.Asset_Type || tempSelectedAsset.Type_ID || "";
