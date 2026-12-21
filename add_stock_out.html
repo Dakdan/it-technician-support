@@ -606,10 +606,10 @@
                 </div>
 
                 <div>
-                    <label class="block mb-1 font-bold text-gray-700 text-xs"><i class="fa-solid fa-barcode text-purple-500 mr-1"></i> รหัสอุปกรณ์ (Item_Code)</label>
+                    <label class="block mb-1 font-bold text-gray-700 text-xs"><i class="fa-solid fa-barcode text-purple-500 mr-1"></i> Serial Number (S/N)</label>
                     <div class="relative w-full">
-                        <input type="text" id="periItemCode" placeholder="ระบุหรือสแกน Item_Code..." class="w-full pr-10 p-2.5 border border-purple-200 rounded-xl text-sm focus:border-purple-400 outline-none">
-                        <button type="button" onclick="openScanner('periItemCode')" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-purple-600 text-white p-1.5 rounded-lg hover:bg-purple-700 transition-colors shadow-sm">
+                        <input type="text" id="periItemCode" placeholder="ระบุหรือสแกน Serial Number..." class="w-full pr-10 p-2.5 border border-purple-200 rounded-xl text-sm focus:border-purple-400 outline-none">
+                        <button type="button" onclick="openPeripheralSerialScanner()" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-purple-600 text-white p-1.5 rounded-lg hover:bg-purple-700 transition-colors shadow-sm">
                             <i class="fa-solid fa-qrcode text-xs"></i>
                         </button>
                     </div>
@@ -686,6 +686,12 @@
             <p id="assetScanStatus" role="status" class="text-sm text-red-600 mb-2"></p>
             <button type="button" onclick="closeAssetScanChoices()" class="text-gray-600">ยกเลิก</button>
         </div>
+    </div>
+    <div id="peripheralSerialModal" class="hidden fixed inset-0 bg-black/90 z-[10000] flex flex-col justify-center items-center p-4">
+        <h3 class="text-white font-bold text-lg mb-3">สแกน Serial Number อุปกรณ์</h3>
+        <div id="peripheralSerialReader" class="w-full max-w-sm bg-black rounded-xl overflow-hidden"></div>
+        <p id="peripheralSerialStatus" role="status" class="text-white text-sm my-3"></p>
+        <button type="button" onclick="closePeripheralSerialScanner()" class="bg-white/20 text-white px-6 py-2 rounded-full">ยกเลิก</button>
     </div>
     <!-- Modal: Scanner -->
     <div id="scannerModal" class="hidden fixed inset-0 bg-black/95 z-[9999] flex flex-col justify-center items-center p-4 backdrop-blur-md">
@@ -1598,7 +1604,7 @@
                     <td class="p-4 text-center">${imgSrcHTML}</td>
                     <td class="p-4 font-bold text-pink-600">${item.AssetID || item.NoID || item.NOID || '-'}<br><span class="text-[10px] text-gray-400 font-normal">S/N: ${item.Serial || '-'}</span></td>
                     <td class="p-4 text-xs text-gray-600">${item.Spec_Detai || item.FullDescription || '-'}</td>
-                    <td class="p-4 text-center"><span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">${item.InvStatus || item.Inv_Status || 'รอจ่าย'}</span></td>
+                    <td class="p-4 text-center"><span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">${item.InvStatus || item.Inv_Status || 'เตรียมส่งคืน'}</span></td>
                     <td class="p-4 text-center">${peripheralCol}</td>
                     <td class="p-4 text-center space-x-1">
                         <button type="button" onclick="printAssetSticker(${index})" title="พิมพ์สติ๊กเกอร์รายการนี้" aria-label="พิมพ์สติ๊กเกอร์รายการนี้" class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors shadow-sm"><i class="fa-solid fa-qrcode text-xs"></i></button>
@@ -1619,7 +1625,7 @@
                                 <p class="text-[10px] text-gray-400">S/N: ${item.Serial || '-'}</p>
                             </div>
                         </div>
-                        <span class="px-2 py-0.5 bg-gray-100 rounded text-[10px] font-bold text-gray-700">${item.InvStatus || item.Inv_Status || 'รอจ่าย'}</span>
+                        <span class="px-2 py-0.5 bg-gray-100 rounded text-[10px] font-bold text-gray-700">${item.InvStatus || item.Inv_Status || 'เตรียมส่งคืน'}</span>
                     </div>
                     <p class="text-xs text-gray-600">${item.Spec_Detai || item.FullDescription || '-'}</p>
                     ${peripheralCardHTML}
@@ -2173,20 +2179,53 @@
             }, 100);
         }
 
-        // Convert Thai Kedmanee keyboard positions for peripheral item codes.
-        function normalizePeripheralCode(value) {
-            const thai = "ๆไำพะัีรนยบลฃฟหกดเ้่าสวงผปแอิืทมใฝ";
-            const keys = "qwertyuiop[]" + String.fromCharCode(92) + "asdfghjkl;'zxcvbnm,./";
-            return Array.from(value, ch => {
-                const index = thai.indexOf(ch);
-                return index < 0 ? ch : keys[index];
-            }).join('');
+        let peripheralSerialReader = null;
+        let peripheralSerialStart = null;
+        let peripheralSerialClosing = false;
+        async function openPeripheralSerialScanner() {
+            if (peripheralSerialReader) return;
+            const status = document.getElementById('peripheralSerialStatus');
+            document.getElementById('peripheralSerialModal').classList.remove('hidden');
+            status.textContent = 'กำลังเปิดกล้อง...';
+            peripheralSerialClosing = false;
+            try {
+                peripheralSerialReader = new Html5Qrcode('peripheralSerialReader');
+                peripheralSerialStart = peripheralSerialReader.start(
+                    { facingMode: 'environment' }, { fps: 15, qrbox: 250 },
+                    text => {
+                        if (peripheralSerialClosing) return;
+                        document.getElementById('periItemCode').value = text;
+                        closePeripheralSerialScanner();
+                    }, () => {}
+                );
+                await peripheralSerialStart;
+                if (!peripheralSerialClosing) status.textContent = 'จัดบาร์โค้ดหรือ QR Code ให้อยู่ในกรอบ';
+            } catch (e) {
+                status.textContent = 'เปิดกล้องไม่ได้ กรุณาตรวจสอบสิทธิ์กล้อง';
+                if (peripheralSerialReader) {
+                    try { peripheralSerialReader.clear(); } catch (err) {}
+                }
+                peripheralSerialReader = null;
+                peripheralSerialStart = null;
+            }
         }
-        document.getElementById('periItemCode').addEventListener('input', function () {
-            const value = normalizePeripheralCode(this.value);
-            if (value !== this.value) this.value = value;
-        });
-
+        async function closePeripheralSerialScanner() {
+            if (peripheralSerialClosing) return;
+            peripheralSerialClosing = true;
+            if (peripheralSerialStart) {
+                try { await peripheralSerialStart; } catch (e) {}
+            }
+            if (peripheralSerialReader) {
+                try {
+                    if (peripheralSerialReader.isScanning) await peripheralSerialReader.stop();
+                } catch (e) { console.error(e); }
+                try { peripheralSerialReader.clear(); } catch (e) {}
+            }
+            peripheralSerialReader = null;
+            peripheralSerialStart = null;
+            document.getElementById('peripheralSerialModal').classList.add('hidden');
+            peripheralSerialClosing = false;
+        }
         function openAssetScanChoices() {
             document.getElementById('assetScanStatus').textContent = '';
             document.getElementById('assetScanChoices').classList.remove('hidden');
@@ -2237,7 +2276,7 @@
                         const match = processedText.match(/IcmAssetDetail\/([^\/]+)/);
                         if (match && match[1]) processedText = match[1];
                     }
-                    if (id === 'periItemCode') processedText = normalizePeripheralCode(processedText); 
+                     
                     document.getElementById(id).value = processedText;
                     await closeScanner(); 
                     if (id === 'assetQuery') searchAsset();
