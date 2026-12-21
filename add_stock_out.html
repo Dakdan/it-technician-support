@@ -391,7 +391,7 @@
                     <div class="relative w-full">
                         <input type="text" id="assetQuery" onkeyup="debouncedSearch()" class="w-full pl-12 pr-12 py-3.5 border-2 border-pink-100 rounded-2xl text-sm bg-white focus:border-pink-400 focus:ring-4 focus:ring-pink-100 outline-none transition-all shadow-sm" placeholder="พิมพ์ Asset ID, S/N หรือชื่อ เพื่อค้นหา... (Live Search)">
                         <i class="fa-solid fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-pink-300 text-lg"></i>
-                        <button onclick="openScanner('assetQuery')" class="absolute right-2 top-1/2 transform -translate-y-1/2 text-white bg-gradient-to-r from-pink-400 to-pink-500 hover:from-pink-500 hover:to-pink-600 p-2 rounded-xl transition-all shadow-sm">
+                        <button onclick="openAssetScanChoices()" class="absolute right-2 top-1/2 transform -translate-y-1/2 text-white bg-gradient-to-r from-pink-400 to-pink-500 hover:from-pink-500 hover:to-pink-600 p-2 rounded-xl transition-all shadow-sm">
                             <i class="fa-solid fa-qrcode"></i>
                         </button>
                     </div>
@@ -674,6 +674,19 @@
         </div>
     </div>
 
+    <div id="assetScanChoices" class="hidden fixed inset-0 bg-black/60 z-[9998] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
+            <h3 class="font-bold text-gray-800 mb-4">สแกนครุภัณฑ์</h3>
+            <div class="flex gap-3 mb-3">
+                <button type="button" onclick="assetScanCamera()" class="bg-pink-600 text-white px-4 py-2 rounded-xl">เปิดกล้อง</button>
+                <button type="button" onclick="document.getElementById('assetScanFile').click()" class="bg-pink-100 text-pink-800 px-4 py-2 rounded-xl">เลือกรูป</button>
+            </div>
+            <input id="assetScanFile" type="file" accept="image/*" class="hidden" onchange="scanAssetImage(this)">
+            <div id="assetImageReader" class="mb-2"></div>
+            <p id="assetScanStatus" role="status" class="text-sm text-red-600 mb-2"></p>
+            <button type="button" onclick="closeAssetScanChoices()" class="text-gray-600">ยกเลิก</button>
+        </div>
+    </div>
     <!-- Modal: Scanner -->
     <div id="scannerModal" class="hidden fixed inset-0 bg-black/95 z-[9999] flex flex-col justify-center items-center p-4 backdrop-blur-md">
         <h3 class="text-white text-xl font-bold mb-2"><i class="fa-solid fa-qrcode text-pink-500 mr-2"></i> สแกนบาร์โค้ด / QR Code</h3>
@@ -2160,6 +2173,57 @@
             }, 100);
         }
 
+        // Convert Thai Kedmanee keyboard positions for peripheral item codes.
+        function normalizePeripheralCode(value) {
+            const thai = "ๆไำพะัีรนยบลฃฟหกดเ้่าสวงผปแอิืทมใฝ";
+            const keys = "qwertyuiop[]" + String.fromCharCode(92) + "asdfghjkl;'zxcvbnm,./";
+            return Array.from(value, ch => {
+                const index = thai.indexOf(ch);
+                return index < 0 ? ch : keys[index];
+            }).join('');
+        }
+        document.getElementById('periItemCode').addEventListener('input', function () {
+            const value = normalizePeripheralCode(this.value);
+            if (value !== this.value) this.value = value;
+        });
+
+        function openAssetScanChoices() {
+            document.getElementById('assetScanStatus').textContent = '';
+            document.getElementById('assetScanChoices').classList.remove('hidden');
+        }
+        function closeAssetScanChoices() {
+            document.getElementById('assetScanChoices').classList.add('hidden');
+        }
+        function assetScanCamera() {
+            closeAssetScanChoices();
+            openScanner('assetQuery');
+        }
+        let assetImageScanning = false;
+        async function scanAssetImage(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file || assetImageScanning) return;
+            assetImageScanning = true;
+            const status = document.getElementById('assetScanStatus');
+            status.textContent = '';
+            let reader;
+            try {
+                reader = new Html5Qrcode('assetImageReader');
+                const text = await reader.scanFile(file, true);
+                let value = text.trim();
+                const match = value.match(/IcmAssetDetail\/([^\/]+)/);
+                if (match) value = match[1];
+                document.getElementById('assetQuery').value = value;
+                closeAssetScanChoices();
+                searchAsset();
+            } catch (e) {
+                status.textContent = 'อ่านรหัสจากรูปไม่ได้ กรุณาเลือกรูปใหม่';
+            } finally {
+                if (reader) { try { reader.clear(); } catch (e) {} }
+                assetImageScanning = false;
+            }
+        }
+
         function initHtml5QrCode() { if (typeof Html5Qrcode !== 'undefined') html5QrCode = new Html5Qrcode("reader"); }
         async function openScanner(id) {
             document.getElementById('scannerModal').classList.remove('hidden');
@@ -2173,6 +2237,7 @@
                         const match = processedText.match(/IcmAssetDetail\/([^\/]+)/);
                         if (match && match[1]) processedText = match[1];
                     }
+                    if (id === 'periItemCode') processedText = normalizePeripheralCode(processedText); 
                     document.getElementById(id).value = processedText;
                     await closeScanner(); 
                     if (id === 'assetQuery') searchAsset();
