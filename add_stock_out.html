@@ -1287,6 +1287,21 @@
                     return;
                 }
 
+                // Rank the returned results by occurrences of the search terms.
+                const terms = [...new Set(q.toLocaleLowerCase().split(/\s+/).filter(Boolean))];
+                const scoreResult = item => {
+                    const fields = [...new Set([
+                        item.AssetID, item.NoID, item.NOID, item.Serial, item.Serial_No, item.SN,
+                        item.FullDescription, item.Asset_FullDescription, item.Spec_Detai,
+                        item.Spec_Detail, item.Asset_Name, item.Asset_Type_Name
+                    ].filter(value => value != null && String(value).trim())
+                     .map(value => String(value).toLocaleLowerCase()))];
+                    return terms.reduce((total, term) => total + fields.reduce((count, field) =>
+                        count + field.split(term).length - 1, 0), 0);
+                };
+                assetResults = assetResults.map((item, index) => ({ item, index, score: scoreResult(item) }))
+                    .sort((a, b) => b.score - a.score || a.index - b.index)
+                    .map(result => result.item);
                 assetResults.forEach(item => {
                     const d = document.createElement('div');
                     d.className = "p-3.5 bg-white rounded-2xl border border-pink-100 flex justify-between items-center cursor-pointer shadow-sm hover:border-pink-300 transition-all mb-2";
@@ -1299,7 +1314,7 @@
                     d.innerHTML = `
                         <div class="flex-grow pr-4">
                             <p class="text-[13px] font-bold text-pink-500 uppercase tracking-tight mb-0.5">${highlightedID}</p>
-                            <p class="text-xs font-bold text-gray-700 leading-tight">${item.FullDescription || '-'}</p>
+                            <p class="text-xs font-bold text-gray-700 leading-tight">${item.FullDescription || item.Asset_FullDescription || item.Spec_Detai || item.Spec_Detail || item.Asset_Name || '-'}</p>
                             <p class="text-[11px] font-medium text-gray-500 mt-1">S/N: ${highlightedSerial} | ${item.AgeInfo || '-'}</p>
                         </div>
                         <div>
@@ -2298,9 +2313,3 @@
     </script>
 </body>
 </html>
-
-
-
-
-
-
