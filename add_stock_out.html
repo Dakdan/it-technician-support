@@ -1604,7 +1604,7 @@
                     <td class="p-4 text-center">${imgSrcHTML}</td>
                     <td class="p-4 font-bold text-pink-600">${item.AssetID || item.NoID || item.NOID || '-'}<br><span class="text-[10px] text-gray-400 font-normal">S/N: ${item.Serial || '-'}</span></td>
                     <td class="p-4 text-xs text-gray-600">${item.Spec_Detai || item.FullDescription || '-'}</td>
-                    <td class="p-4 text-center"><span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">${item.InvStatus || item.Inv_Status || 'เตรียมส่งคืน'}</span></td>
+                    <td class="p-4 text-center"><span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">${item.InvStatus || item.Inv_Status || 'รอจ่าย'}</span></td>
                     <td class="p-4 text-center">${peripheralCol}</td>
                     <td class="p-4 text-center space-x-1">
                         <button type="button" onclick="printAssetSticker(${index})" title="พิมพ์สติ๊กเกอร์รายการนี้" aria-label="พิมพ์สติ๊กเกอร์รายการนี้" class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors shadow-sm"><i class="fa-solid fa-qrcode text-xs"></i></button>
@@ -1924,7 +1924,7 @@
             savedItemsList.forEach(item => {
                 tbody.innerHTML += `<tr>
                     <td style="padding: 2px 0;"><strong>${item.AssetID || item.NoID || item.NOID || '-'}</strong><br>${(item.Spec_Detai || item.FullDescription || '').substring(0, 30)}</td>
-                    <td style="text-align: right; vertical-align: top; padding: 2px 0;">${item.InvStatus || item.Inv_Status || 'เตรียมส่งคืน'}</td>
+                    <td style="text-align: right; vertical-align: top; padding: 2px 0;">${item.InvStatus || item.Inv_Status || '-'}</td>
                 </tr>`;
             });
         }
