@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const CACHE_PREFIX = 'it-udh-pwa-';
-const CACHE_NAME = 'it-udh-pwa-v7';
+const CACHE_NAME = 'it-udh-pwa-v8';
 
 // 1. เพิ่มไฟล์ระบบหลักให้ครอบคลุมทุกไฟล์ที่ต้องใช้ขณะออฟไลน์
 const urlsToCache = [
