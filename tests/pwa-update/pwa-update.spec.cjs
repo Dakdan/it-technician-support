@@ -29,7 +29,6 @@ async function startServer() {
     await context.addInitScript(() => {
       const storeKey = 'pwa-test-state';
       const state = JSON.parse(sessionStorage.getItem(storeKey) || '{"activated":false,"registerCalls":0,"messages":0,"reloads":0,"calls":[]}');
-      state.registerCalls++;
       sessionStorage.setItem(storeKey, JSON.stringify(state));
 
       const recordCall = (title, options) => {
@@ -76,7 +75,12 @@ async function startServer() {
       const fakeServiceWorker = {
         controller: null,
         listeners: {},
-        register: async () => registration,
+        register: async () => {
+          const current = JSON.parse(sessionStorage.getItem(storeKey));
+          current.registerCalls++;
+          sessionStorage.setItem(storeKey, JSON.stringify(current));
+          return registration;
+        },
         addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
       };
       Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: fakeServiceWorker });
