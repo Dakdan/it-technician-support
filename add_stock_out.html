@@ -289,6 +289,19 @@
                     <p class="text-xl font-bold text-emerald-600 mt-2">ออนไลน์ (Ready)</p>
                 </div>
             </div>
+
+            <section class="bg-white rounded-3xl border border-pink-100 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-pink-100 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-pink-500"></i> สรุปรายการครุภัณฑ์ส่งคืน</h3>
+                        <p class="text-[11px] text-gray-400 mt-1">ข้อมูลจาก Inventory_Asset_Out เฉพาะ Note1 = RETURN</p>
+                    </div>
+                    <button type="button" onclick="loadSummaryCounts(true)" class="px-3 py-2 rounded-xl bg-pink-50 text-pink-600 text-xs font-bold hover:bg-pink-100"><i class="fa-solid fa-rotate-right mr-1"></i> โหลดข้อมูลใหม่</button>
+                </div>
+                <div id="returnSummaryContent" class="p-3 sm:p-5">
+                    <div class="text-center p-8 text-gray-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดข้อมูล...</div>
+                </div>
+            </section>
         </div>
 
         <!-- Tab: Stock Out -->
@@ -908,17 +921,103 @@
             }
         }
 
-        async function loadSummaryCounts() {
-            try {
-                const [stockRes, invRes] = await Promise.all([
-                    fetchAPI(`${SCRIPT_URL}?action=getStockOut`).catch(() => []),
-                    fetchAPI(`${SCRIPT_URL}?action=getInventory`).catch(() => [])
-                ]);
-                const stockList = Array.isArray(stockRes) ? stockRes : (stockRes.data || []);
-                const invList = Array.isArray(invRes) ? invRes : (invRes.data || []);
-                document.getElementById('summaryTotalStockIn').innerText = stockList.length;
-                document.getElementById('summaryTotalInventory').innerText = invList.length;
-            } catch(e) { console.warn("Summary Load Warning:", e); }
+        let returnSummaryLoaded = false;
+        let returnSummaryPromise = null;
+
+        function escapeSummaryText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function getReturnSummaryImage(item) {
+            const source = getItemImageSource(item);
+            if (!source) return '';
+            return getDriveImageUrl(source);
+        }
+
+        function renderReturnSummary(rows) {
+            const host = document.getElementById('returnSummaryContent');
+            if (!host) return;
+            const returned = rows.filter(row => String(row.Note1 || '').trim().toUpperCase() === 'RETURN');
+            const groups = new Map();
+
+            returned.forEach(row => {
+                const typeName = String(row.Asset_Type_Name || 'ไม่ระบุประเภท').trim() || 'ไม่ระบุประเภท';
+                if (!groups.has(typeName)) groups.set(typeName, { total: 0, rows: [] });
+                const group = groups.get(typeName);
+                const rawQty = row.Inv_Receive_Name;
+                const qty = Number(String(rawQty == null ? '' : rawQty).replace(/,/g, '').trim());
+                if (Number.isFinite(qty)) group.total += qty;
+                group.rows.push(row);
+            });
+
+            const totalQty = Array.from(groups.values()).reduce((sum, group) => sum + group.total, 0);
+            const typeNames = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, 'th'));
+            if (!returned.length) {
+                host.innerHTML = '<div class="text-center p-8 text-gray-400 text-sm"><i class="fa-regular fa-folder-open text-3xl block mb-2"></i>ไม่พบรายการที่ Note1 = RETURN</div>';
+                return;
+            }
+
+            let html = '<div class="flex flex-wrap gap-3 mb-4">' +
+                '<div class="bg-pink-50 border border-pink-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-pink-500 font-bold">จำนวนประเภท</p><p class="text-2xl font-extrabold text-pink-700">' + typeNames.length.toLocaleString('th-TH') + '</p></div>' +
+                '<div class="bg-purple-50 border border-purple-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-purple-500 font-bold">รวมจำนวนรับคืน</p><p class="text-2xl font-extrabold text-purple-700">' + totalQty.toLocaleString('th-TH') + '</p></div>' +
+                '</div>';
+
+            typeNames.forEach(typeName => {
+                const group = groups.get(typeName);
+                html += '<div class="mb-5 last:mb-0 overflow-hidden rounded-2xl border border-pink-100">' +
+                    '<div class="bg-gradient-to-r from-pink-50 to-white px-4 py-3 flex items-center justify-between gap-3">' +
+                    '<span class="font-extrabold text-pink-700 text-sm"><i class="fa-solid fa-folder-open mr-2"></i>' + escapeSummaryText(typeName) + '</span>' +
+                    '<span class="bg-pink-600 text-white rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">รวม ' + group.total.toLocaleString('th-TH') + '</span>' +
+                    '</div>' +
+                    '<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[520px]"><thead class="bg-gray-50 text-gray-500"><tr>' +
+                    '<th class="p-3 text-center w-14">ลำดับ</th><th class="p-3 text-center w-20">รูปภาพ</th><th class="p-3">รายการ / รหัสครุภัณฑ์</th><th class="p-3 text-right w-28">จำนวนรับคืน</th>' +
+                    '</tr></thead><tbody class="divide-y divide-gray-100">';
+
+                group.rows.forEach((row, index) => {
+                    const img = getReturnSummaryImage(row);
+                    const imgHtml = img
+                        ? '<img src="' + escapeSummaryText(img) + '" referrerpolicy="no-referrer" loading="lazy" class="w-12 h-12 rounded-xl object-cover border border-gray-200 mx-auto" onerror="this.outerHTML=\'<div class=&quot;w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto&quot;><i class=&quot;fa-regular fa-image&quot;></i></div>\'">'
+                        : '<div class="w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto"><i class="fa-regular fa-image"></i></div>';
+                    const name = row.Inv_Receive_Name || row.FullDescription || row.Asset_FullDescription || row.Spec_Detai || row.AssetID || '-';
+                    const assetId = row.AssetID || row.NOID || row.NoID || row.Inv_ID || '';
+                    const qty = Number(String(row.Inv_Receive_Name == null ? '' : row.Inv_Receive_Name).replace(/,/g, '').trim());
+                    html += '<tr class="hover:bg-pink-50/40"><td class="p-3 text-center text-gray-400">' + (index + 1) + '</td><td class="p-2">' + imgHtml + '</td>' +
+                        '<td class="p-3 whitespace-normal"><div class="font-bold text-gray-800">' + escapeSummaryText(name) + '</div>' +
+                        (assetId ? '<div class="text-[10px] text-pink-600 mt-1">' + escapeSummaryText(assetId) + '</div>' : '') + '</td>' +
+                        '<td class="p-3 text-right font-extrabold text-purple-700">' + (Number.isFinite(qty) ? qty.toLocaleString('th-TH') : escapeSummaryText(row.Inv_Receive_Name || '-')) + '</td></tr>';
+                });
+                html += '</tbody></table></div></div>';
+            });
+            host.innerHTML = html;
+        }
+
+        async function loadSummaryCounts(force = false) {
+            if (returnSummaryPromise && !force) return returnSummaryPromise;
+            if (returnSummaryLoaded && !force) return;
+            returnSummaryPromise = (async () => {
+                const host = document.getElementById('returnSummaryContent');
+                if (host) host.innerHTML = '<div class="text-center p-8 text-gray-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดข้อมูลส่งคืน...</div>';
+                try {
+                    const [stockRes, invRes] = await Promise.all([
+                        fetchAPI(`${SCRIPT_URL}?action=getStockOut`),
+                        fetchAPI(`${SCRIPT_URL}?action=getInventory`).catch(() => [])
+                    ]);
+                    const stockList = Array.isArray(stockRes) ? stockRes : (stockRes.data || []);
+                    const invList = Array.isArray(invRes) ? invRes : (invRes.data || []);
+                    document.getElementById('summaryTotalStockIn').innerText = stockList.length;
+                    document.getElementById('summaryTotalInventory').innerText = invList.length;
+                    renderReturnSummary(stockList);
+                    returnSummaryLoaded = true;
+                } catch(e) {
+                    console.warn('Return summary load warning:', e);
+                    if (host) host.innerHTML = '<div class="text-center p-8 text-red-400 text-sm">โหลดข้อมูลสรุปไม่สำเร็จ กรุณาลองใหม่</div>';
+                } finally {
+                    returnSummaryPromise = null;
+                }
+            })();
+            return returnSummaryPromise;
         }
 
         async function fetchDepartments() {
