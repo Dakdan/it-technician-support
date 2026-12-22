@@ -1259,9 +1259,6 @@
                 }
 
                 if (requestId !== window.stockOutSearchRequestId) return;
-             assetResults = await searchBackend();
-                    }
-                }
 
                 area.innerHTML = '';
                 if (!assetResults || assetResults.length === 0) {
