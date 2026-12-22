@@ -1268,7 +1268,7 @@
                         assetResults = window.addStockOutLocalAssetCache.filter(item => {
                             const searchableValues = [
                                 item.AssetID, item.NoID, item.NOID, item.Serial,
-                                item.FullDescription, item.Spec_Detai,
+                                item.FullDescription, item.Spec_Detail,
                                 item.Asset_Name, item.Asset_Type_Name
                             ];
                             return searchableValues.some(value =>
@@ -1292,7 +1292,7 @@
                 const scoreResult = item => {
                     const fields = [...new Set([
                         item.AssetID, item.NoID, item.NOID, item.Serial, item.Serial_No, item.SN,
-                        item.FullDescription, item.Asset_FullDescription, item.Spec_Detai,
+                        item.FullDescription, item.Asset_FullDescription, item.Spec_Detail,
                         item.Spec_Detail, item.Asset_Name, item.Asset_Type_Name
                     ].filter(value => value != null && String(value).trim())
                      .map(value => String(value).toLocaleLowerCase()))];
@@ -1429,7 +1429,7 @@
 
             document.getElementById('modalAssetID').innerText = tempSelectedAsset.AssetID || tempSelectedAsset.NoID || tempSelectedAsset.NOID || '-';
             document.getElementById('modalAge').innerText = tempSelectedAsset.AgeInfo || tempSelectedAsset.Asset_AgeInfo || '-';
-            document.getElementById('modalSpec').value = tempSelectedAsset.Spec_Detai || tempSelectedAsset.FullDescription || '-';
+            document.getElementById('modalSpec').value = tempSelectedAsset.Spec_Detail || tempSelectedAsset.FullDescription || '-';
             document.getElementById('modalStatus').value = tempSelectedAsset.InvStatus || tempSelectedAsset.Inv_Status || 'เตรียมส่งคืน';
             
             const typeSelect = document.getElementById('modalAssetType');
@@ -1463,7 +1463,7 @@
             if (!typeVal) return Swal.fire('แจ้งเตือน', 'กรุณาเลือกประเภทครุภัณฑ์', 'warning');
 
             tempSelectedAsset.FullDescription = specVal;
-            tempSelectedAsset.Spec_Detai = specVal;
+            tempSelectedAsset.Spec_Detail = specVal;
             tempSelectedAsset.InvStatus = statusVal;
             tempSelectedAsset.Inv_Status = statusVal;
             tempSelectedAsset.Peripherals = periphVal;
