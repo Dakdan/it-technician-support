@@ -190,7 +190,7 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
 
-      // แสดงผลยืนยันหลังหน้า Menu โหลดใหม่ภายใต้ Service Worker เวอร์ชันใหม่แล้ว
+      // แสดงผลหลังหน้า Menu ถูกควบคุมด้วย Service Worker ใหม่แล้วเท่านั้น
       if (sessionStorage.getItem('udh-pwa-update-complete') === '1') {
         sessionStorage.removeItem('udh-pwa-update-complete');
         if (typeof Swal !== 'undefined') {
@@ -211,12 +211,13 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
           });
         }
       }
+
       console.log('⚡ [PWA] ServiceWorker registered from Menu:', reg.scope);
 
       const offerUpdate = async () => {
         if (!reg.waiting || window.__pwaUpdatePromptOpen) return;
         if (typeof Swal === 'undefined') {
-          console.warn('[PWA] Update is waiting; SweetAlert2 is unavailable.');
+          console.error('[PWA] Update is waiting but SweetAlert2 is unavailable.');
           return;
         }
 
@@ -276,12 +277,10 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
 
         if (!result || !result.isConfirmed || !reg.waiting) return;
 
-        // ผูกการ reload เฉพาะหน้า Menu หลังผู้ใช้ยืนยันและ SW ใหม่เข้าควบคุมแล้ว
         let reloading = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (reloading) return;
           reloading = true;
-          // ตั้งสถานะสำเร็จเฉพาะเมื่อ Service Worker ใหม่เข้าควบคุมจริงแล้ว
           sessionStorage.setItem('udh-pwa-update-complete', '1');
           window.location.reload();
         }, { once: true });
@@ -289,17 +288,33 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
         reg.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
       };
 
-      if (reg.waiting) offerUpdate();
-      reg.addEventListener('updatefound', () => {
-        const installing = reg.installing;
-        if (!installing) return;
-        installing.addEventListener('statechange', () => {
-          if (installing.state === 'installed' && navigator.serviceWorker.controller) offerUpdate();
-        });
-      });
+      // ผูก listener ก่อนสั่งตรวจเวอร์ชัน และเฝ้าดู worker ที่เริ่มติดตั้งไปแล้วด้วย
+      const watchedWorkers = new WeakSet();
+      const watchInstallingWorker = (worker) => {
+        if (!worker || watchedWorkers.has(worker)) return;
+        watchedWorkers.add(worker);
+        const checkInstalled = () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            offerUpdate();
+          }
+        };
+        worker.addEventListener('statechange', checkInstalled);
+        checkInstalled();
+      };
 
-      // ตรวจสอบเวอร์ชันเฉพาะเมื่อผู้ใช้อยู่หน้า Menu
-      reg.update().catch(err => console.warn('[PWA] Update check failed:', err));
+      reg.addEventListener('updatefound', () => watchInstallingWorker(reg.installing));
+      watchInstallingWorker(reg.installing);
+
+      // ตรวจ waiting ซ้ำหลัง register และหลัง update() เพื่อไม่พลาด worker ที่ติดตั้งเสร็จเร็ว
+      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate();
+
+      try {
+        await reg.update();
+      } catch (updateError) {
+        console.warn('[PWA] Update check failed:', updateError);
+      }
+
+      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate();
     } catch (err) {
       console.error('❌ [PWA] ServiceWorker registration failed:', err);
     }
