@@ -37,3 +37,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run PWA update browser tests
         run: node tests/pwa-update/pwa-update.spec.cjs
+      - name: Verify actual Service Worker lifecycle logic
+        run: node tests/pwa-update/sw-lifecycle.spec.cjs
