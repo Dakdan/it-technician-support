@@ -123,7 +123,7 @@ async function startServer() {
     const otherPage = await context.newPage();
     await otherPage.goto(url + '/tests/pwa-update/other.html');
     const otherState = await otherPage.evaluate(() => JSON.parse(sessionStorage.getItem('pwa-test-state')));
-    assert.equal(otherState.registerCalls, 1, 'The non-menu page must not register a Service Worker');
+    assert.equal(otherState.registerCalls, 0, 'The non-menu page must not register a Service Worker');
     assert.equal(otherState.messages, 0, 'The non-menu page must not activate an update');
     await otherPage.close();
 
