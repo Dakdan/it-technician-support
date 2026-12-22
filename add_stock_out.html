@@ -194,6 +194,7 @@
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .tab-btn { flex: 1; text-align: center; white-space: nowrap; }
     </style>
+    <script src="./pwa-update-guard.js" defer></script>
 </head>
 <body>
     <script>
@@ -959,6 +960,7 @@
         }
 
         async function createNewStockInHeader() {
+            if (window.PWAUpdateGuard) window.PWAUpdateGuard.markDirty('stockout-header-edit');
             const sourceType = document.getElementById('Source_Type').value;
             const depId = document.getElementById('DEP_ID').value;
             const refNo = document.getElementById('Reference_No').value;
@@ -1376,6 +1378,7 @@
         }
 
         function openAssetModal(item, index = -1) {
+            if (window.PWAUpdateGuard) window.PWAUpdateGuard.markDirty('stockout-item-edit');
             if (!currentSessionStockOutId) {
                 return Swal.fire('แจ้งเตือน', 'กรุณากดปุ่ม "บันทึกและเริ่มเพิ่มครุภัณฑ์" ก่อน', 'warning');
             }
@@ -1417,6 +1420,7 @@
         }
 
         async function saveSingleItem() {
+            if (window.PWAUpdateGuard) window.PWAUpdateGuard.markDirty('stockout-item-save');
             if(!tempSelectedAsset) return;
             
             const specVal = document.getElementById('modalSpec').value;
@@ -1713,6 +1717,8 @@
             
             document.getElementById('btnSign').disabled = true;
             renderSavedTable();
+            // ล้างสถานะ dirty เฉพาะเมื่อ reset workflow ทั้งชุดเสร็จสมบูรณ์แล้ว
+            if (window.PWAUpdateGuard) window.PWAUpdateGuard.markClean('stockout-workflow-reset');
         }
 
         function initSignaturePad() {
