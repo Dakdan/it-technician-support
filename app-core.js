@@ -160,7 +160,7 @@ function isIOS() {
 
 // 2. ลงทะเบียน Service Worker และประสานการอัปเดตแบบปลอดภัย
 // ให้หน้า main_menu.html เป็นศูนย์กลางตรวจสอบและยืนยันการอัปเดตเพียงหน้าเดียว
-const isPwaUpdateMenu = /(?:^|\\/)main_menu\\.html$/i.test(window.location.pathname);
+const isPwaUpdateMenu = /(?:^|\/)main_menu\.html$/i.test(window.location.pathname);
 
 function installUpdateModalStyles() {
   if (document.getElementById('udh-pwa-update-modal-styles')) return;
