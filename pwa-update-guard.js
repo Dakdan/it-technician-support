@@ -7,10 +7,43 @@
   if (window.PWAUpdateGuard) return;
 
   const CHANNEL = 'udh-pwa-update-guard';
+  const TAB_REGISTRY_KEY = 'udh-pwa-update-tabs-v1';
   const tabId = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
   let dirty = false;
   let pendingWrites = 0;
   let channel = null;
+
+  // Presence registry lets guarded tabs know which other guarded tabs should reply.
+  // It cannot detect pages that have not loaded this guard; those pages must be integrated separately.
+  function readTabRegistry() {
+    try {
+      const value = JSON.parse(localStorage.getItem(TAB_REGISTRY_KEY) || '{}');
+      return value && typeof value === 'object' ? value : {};
+    } catch (_) { return {}; }
+  }
+
+  function publishTabPresence() {
+    try {
+      const now = Date.now();
+      const tabs = readTabRegistry();
+      Object.keys(tabs).forEach(id => { if (!tabs[id] || now - tabs[id] > 7000) delete tabs[id]; });
+      tabs[tabId] = now;
+      localStorage.setItem(TAB_REGISTRY_KEY, JSON.stringify(tabs));
+    } catch (err) {
+      console.warn('[PWA Guard] Tab registry unavailable:', err);
+    }
+  }
+
+  publishTabPresence();
+  const presenceTimer = window.setInterval(publishTabPresence, 2500);
+  window.addEventListener('pagehide', function () {
+    window.clearInterval(presenceTimer);
+    try {
+      const tabs = readTabRegistry();
+      delete tabs[tabId];
+      localStorage.setItem(TAB_REGISTRY_KEY, JSON.stringify(tabs));
+    } catch (_) {}
+  });
 
   function state() {
     return { tabId, dirty, pendingWrites, safe: !dirty && pendingWrites === 0 };
@@ -49,7 +82,10 @@
   }
 
   async function checkOtherTabs(timeoutMs) {
-    if (!channel) return { safe: !dirty && pendingWrites === 0, reason: 'broadcast-channel-unavailable' };
+    if (!channel) return { safe: false, reason: 'broadcast-channel-unavailable', otherTabsChecked: 0 };
+    publishTabPresence();
+    const registry = readTabRegistry();
+    const expectedPeers = Object.keys(registry).filter(id => id !== tabId && Date.now() - registry[id] <= 7000);
     const requestId = tabId + '-' + Date.now();
     const replies = [];
     const listener = function (event) {
@@ -58,13 +94,20 @@
     };
     channel.addEventListener('message', listener);
     channel.postMessage({ type: 'CHECK_TAB', requestId, requester: tabId });
-    await new Promise(resolve => setTimeout(resolve, timeoutMs || 700));
+    await new Promise(resolve => setTimeout(resolve, timeoutMs || 900));
     channel.removeEventListener('message', listener);
+    const repliedIds = new Set(replies.map(item => item.tabId));
+    const missingPeer = expectedPeers.some(id => !repliedIds.has(id));
     const unsafe = replies.find(item => !item.safe);
+    const ownUnsafe = dirty || pendingWrites > 0;
     return {
-      safe: !dirty && pendingWrites === 0 && !unsafe,
-      reason: dirty || pendingWrites ? 'this-tab-has-unsaved-work' : (unsafe ? 'another-tab-has-unsaved-work' : 'clear'),
-      otherTabsChecked: replies.length
+      safe: !ownUnsafe && !unsafe && !missingPeer,
+      reason: ownUnsafe ? 'this-tab-has-unsaved-work'
+        : unsafe ? 'another-tab-has-unsaved-work'
+        : missingPeer ? 'another-tab-did-not-respond'
+        : 'clear',
+      otherTabsChecked: replies.length,
+      expectedOtherTabs: expectedPeers.length
     };
   }
 
