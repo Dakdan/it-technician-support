@@ -423,7 +423,7 @@
                                     <th class="p-4 w-36 font-semibold">Asset / NOID</th>
                                     <th class="p-4 font-semibold">รายละเอียดสเปค</th>
                                     <th class="p-4 w-28 text-center font-semibold">สถานะ</th>
-                                    <th class="p-4 w-44 text-center font-semibold">อุปกรณ์ต่อพ่วง</th>
+                                    <th class="p-4 w-44 text-center font-semibold">อะไหล่ที่ถอดเก็บ</th>
                                     <th class="p-4 w-28 text-center font-semibold">จัดการ</th>
                                 </tr>
                             </thead>
@@ -579,7 +579,7 @@
         </div>
     </div>
 
-    <!-- Modal: เพิ่มอุปกรณ์ต่อพ่วง -->
+    <!-- Modal: เพิ่มอะไหล่ที่ถอดเก็บ -->
     <div id="peripheralModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[2000] flex justify-center items-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-purple-200 flex flex-col max-h-[90vh]">
             <div class="bg-gradient-to-r from-purple-50 to-pink-50 p-5 border-b border-purple-100 flex justify-between items-center">
@@ -595,7 +595,7 @@
                 </div>
 
                 <div>
-                    <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">เลือกอุปกรณ์ต่อพ่วง (Item_ID) <span class="text-red-500">*</span></label>
+                    <label class="block mb-1.5 font-bold text-gray-700 text-xs uppercase">เลือกอะไหล่ที่ถอดเก็บ (Item_ID) <span class="text-red-500">*</span></label>
                     <select id="periItemID" class="w-full p-3 border-2 border-purple-100 rounded-xl bg-white focus:border-purple-400 outline-none text-sm">
                         <option value="CAT-0005-00001" data-name="SSD SATA">CAT-0005-00001 : SSD SATA</option>
                         <option value="CAT-0005-00003" data-name="HDD 2.5">CAT-0005-00003 : HDD 2.5"</option>
@@ -633,7 +633,7 @@
             <div class="p-4 border-t border-gray-100 flex justify-end gap-3 bg-gray-50">
                 <button onclick="closeModal('peripheralModal')" class="px-4 py-2 bg-white border border-gray-300 rounded-xl font-medium text-gray-600 text-xs">ยกเลิก</button>
                 <button onclick="savePeripheral()" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm">
-                    <i class="fa-solid fa-save"></i> บันทึกอุปกรณ์ต่อพ่วง
+                    <i class="fa-solid fa-save"></i> บันทึกอะไหล่ที่ถอดเก็บ
                 </button>
             </div>
         </div>
@@ -936,59 +936,76 @@
             return getDriveImageUrl(source);
         }
 
-        function renderReturnSummary(rows) {
+        function renderReturnSummary(stockRows) {
             const host = document.getElementById('returnSummaryContent');
             if (!host) return;
-            const returned = rows.filter(row => String(row.Note1 || '').trim().toUpperCase() === 'RETURN');
+            const returned = (Array.isArray(stockRows) ? stockRows : [])
+                .filter(record => String(record.Note1 || '').trim().toUpperCase() === 'RETURN')
+                .flatMap(record => (Array.isArray(record.items) ? record.items : []).map(item => ({ ...item, _stockOutRecord: record })));
             const groups = new Map();
-
-            returned.forEach(row => {
-                const typeName = String(row.Asset_Type_Name || 'ไม่ระบุประเภท').trim() || 'ไม่ระบุประเภท';
-                if (!groups.has(typeName)) groups.set(typeName, { total: 0, rows: [] });
-                const group = groups.get(typeName);
-                const rawQty = row.Inv_Receive_Name;
-                const qty = Number(String(rawQty == null ? '' : rawQty).replace(/,/g, '').trim());
-                if (Number.isFinite(qty)) group.total += qty;
-                group.rows.push(row);
+            returned.forEach(item => {
+                const receiveName = String(item.Inv_Receive_Name || item._stockOutRecord.Inv_Receive_Name || 'ไม่ระบุรายการรับคืน').trim() || 'ไม่ระบุรายการรับคืน';
+                const typeName = String(item.Asset_Type_Name || 'ไม่ระบุประเภท').trim() || 'ไม่ระบุประเภท';
+                if (!groups.has(receiveName)) groups.set(receiveName, new Map());
+                const typeGroups = groups.get(receiveName);
+                if (!typeGroups.has(typeName)) typeGroups.set(typeName, []);
+                typeGroups.get(typeName).push(item);
             });
-
-            const totalQty = Array.from(groups.values()).reduce((sum, group) => sum + group.total, 0);
-            const typeNames = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, 'th'));
             if (!returned.length) {
                 host.innerHTML = '<div class="text-center p-8 text-gray-400 text-sm"><i class="fa-regular fa-folder-open text-3xl block mb-2"></i>ไม่พบรายการที่ Note1 = RETURN</div>';
                 return;
             }
-
             let html = '<div class="flex flex-wrap gap-3 mb-4">' +
-                '<div class="bg-pink-50 border border-pink-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-pink-500 font-bold">จำนวนประเภท</p><p class="text-2xl font-extrabold text-pink-700">' + typeNames.length.toLocaleString('th-TH') + '</p></div>' +
-                '<div class="bg-purple-50 border border-purple-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-purple-500 font-bold">รวมจำนวนรับคืน</p><p class="text-2xl font-extrabold text-purple-700">' + totalQty.toLocaleString('th-TH') + '</p></div>' +
-                '</div>';
-
-            typeNames.forEach(typeName => {
-                const group = groups.get(typeName);
-                html += '<div class="mb-5 last:mb-0 overflow-hidden rounded-2xl border border-pink-100">' +
-                    '<div class="bg-gradient-to-r from-pink-50 to-white px-4 py-3 flex items-center justify-between gap-3">' +
-                    '<span class="font-extrabold text-pink-700 text-sm"><i class="fa-solid fa-folder-open mr-2"></i>' + escapeSummaryText(typeName) + '</span>' +
-                    '<span class="bg-pink-600 text-white rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">รวม ' + group.total.toLocaleString('th-TH') + '</span>' +
-                    '</div>' +
-                    '<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[520px]"><thead class="bg-gray-50 text-gray-500"><tr>' +
-                    '<th class="p-3 text-center w-14">ลำดับ</th><th class="p-3 text-center w-20">รูปภาพ</th><th class="p-3">รายการ / รหัสครุภัณฑ์</th><th class="p-3 text-right w-28">จำนวนรับคืน</th>' +
-                    '</tr></thead><tbody class="divide-y divide-gray-100">';
-
-                group.rows.forEach((row, index) => {
-                    const img = getReturnSummaryImage(row);
-                    const imgHtml = img
-                        ? '<img src="' + escapeSummaryText(img) + '" referrerpolicy="no-referrer" loading="lazy" class="w-12 h-12 rounded-xl object-cover border border-gray-200 mx-auto" onerror="this.outerHTML=\'<div class=&quot;w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto&quot;><i class=&quot;fa-regular fa-image&quot;></i></div>\'">'
-                        : '<div class="w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto"><i class="fa-regular fa-image"></i></div>';
-                    const name = row.Inv_Receive_Name || row.FullDescription || row.Asset_FullDescription || row.Spec_Detai || row.AssetID || '-';
-                    const assetId = row.AssetID || row.NOID || row.NoID || row.Inv_ID || '';
-                    const qty = Number(String(row.Inv_Receive_Name == null ? '' : row.Inv_Receive_Name).replace(/,/g, '').trim());
-                    html += '<tr class="hover:bg-pink-50/40"><td class="p-3 text-center text-gray-400">' + (index + 1) + '</td><td class="p-2">' + imgHtml + '</td>' +
-                        '<td class="p-3 whitespace-normal"><div class="font-bold text-gray-800">' + escapeSummaryText(name) + '</div>' +
-                        (assetId ? '<div class="text-[10px] text-pink-600 mt-1">' + escapeSummaryText(assetId) + '</div>' : '') + '</td>' +
-                        '<td class="p-3 text-right font-extrabold text-purple-700">' + (Number.isFinite(qty) ? qty.toLocaleString('th-TH') : escapeSummaryText(row.Inv_Receive_Name || '-')) + '</td></tr>';
+                '<div class="bg-pink-50 border border-pink-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-pink-500 font-bold">หัวข้อหลัก</p><p class="text-2xl font-extrabold text-pink-700">' + groups.size.toLocaleString('th-TH') + '</p></div>' +
+                '<div class="bg-purple-50 border border-purple-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-purple-500 font-bold">รวมจำนวนครุภัณฑ์</p><p class="text-2xl font-extrabold text-purple-700">' + returned.length.toLocaleString('th-TH') + '</p></div></div>';
+            Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, 'th')).forEach(receiveName => {
+                const typeGroups = groups.get(receiveName);
+                const receiveTotal = Array.from(typeGroups.values()).reduce((sum, list) => sum + list.length, 0);
+                html += '<section class="mb-5 overflow-hidden rounded-2xl border border-pink-200 shadow-sm">' +
+                    '<div class="bg-gradient-to-r from-pink-100 to-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">' +
+                    '<span class="font-extrabold text-pink-800 text-sm"><i class="fa-solid fa-folder-open mr-2"></i>' + escapeSummaryText(receiveName) + '</span>' +
+                    '<span class="bg-pink-600 text-white rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">รวม ' + receiveTotal.toLocaleString('th-TH') + ' รายการ</span></div>';
+                Array.from(typeGroups.keys()).sort((a, b) => a.localeCompare(b, 'th')).forEach(typeName => {
+                    const items = typeGroups.get(typeName);
+                    html += '<div class="border-t border-pink-100"><div class="bg-gray-50 px-4 py-2 flex items-center justify-between gap-2">' +
+                        '<span class="font-bold text-gray-700 text-xs"><i class="fa-solid fa-layer-group text-pink-500 mr-1"></i>' + escapeSummaryText(typeName) + '</span>' +
+                        '<span class="text-xs font-extrabold text-purple-700">รวม ' + items.length.toLocaleString('th-TH') + ' รายการ</span></div>' +
+                        '<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[620px]"><thead class="bg-white text-gray-500 border-b"><tr>' +
+                        '<th class="p-3 text-center w-12">ลำดับ</th><th class="p-3 text-center w-20">รูปภาพ</th><th class="p-3">รายการ / รหัสครุภัณฑ์</th><th class="p-3 text-center">Cyber security</th></tr></thead><tbody class="divide-y divide-gray-100">';
+                    items.forEach((item, index) => {
+                        const img = getReturnSummaryImage(item);
+                        const imgHtml = img
+                            ? '<img src="' + escapeSummaryText(img) + '" referrerpolicy="no-referrer" loading="lazy" class="w-12 h-12 rounded-xl object-cover border border-gray-200 mx-auto" onerror="this.outerHTML=\'<div class=&quot;w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto&quot;><i class=&quot;fa-regular fa-image&quot;></i></div>\'">'
+                            : '<div class="w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto"><i class="fa-regular fa-image"></i></div>';
+                        const name = item.FullDescription || item.Asset_FullDescription || item.Spec_Detail || item.Spec_Detai || item.Asset_Name || item.Inv_Receive_Name || '-';
+                        const assetId = item.AssetID || item.NOID || item.NoID || item.Inv_ID || '';
+                        const cyberValue = item.hasCyberSecurity === true ? '1' : (item.Peripherals_Device_Out == null ? '' : String(item.Peripherals_Device_Out).trim());
+                        const cyberHtml = cyberValue
+                            ? '<span title="มีข้อมูลอะไหล่ที่ถอดเก็บ" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1 font-bold"><i class="fa-solid fa-shield-halved"></i><span>Cyber security</span></span>'
+                            : '<span class="text-gray-300">-</span>';
+                        let peripheralHtml = '';
+                        if (Array.isArray(item.peripherals) && item.peripherals.length) {
+                            const peripheralRows = item.peripherals.map(p => {
+                                const stockInId = p.StockIn_ID || p.Inv_ID || item.Inv_ID || '-';
+                                const date = p.Date || p.Timestamp || '-';
+                                const itemId = p.Item_ID || '-';
+                                const quantity = p.Quantity == null || p.Quantity === '' ? '-' : p.Quantity;
+                                const unit = p.Unit || '-';
+                                const serial = p.Serail || p.Serial || p.Serial_No || '-';
+                                return '<tr class="border-t border-purple-100"><td class="p-2">' + escapeSummaryText(stockInId) + '</td><td class="p-2">' + escapeSummaryText(date) + '</td><td class="p-2">' + escapeSummaryText(itemId) + '</td><td class="p-2 text-center">' + escapeSummaryText(quantity) + '</td><td class="p-2">' + escapeSummaryText(unit) + '</td><td class="p-2">' + escapeSummaryText(serial) + '</td></tr>';
+                            }).join('');
+                            peripheralHtml = '<div class="mt-2 rounded-lg border border-purple-100 bg-purple-50/50 p-2">' +
+                                '<div class="mb-2 flex items-center gap-1 text-[10px] font-bold text-purple-700"><i class="fa-solid fa-box-open"></i> อะไหล่ที่ถอดเก็บ (' + item.peripherals.length + ' รายการ)</div>' +
+                                '<div class="overflow-x-auto"><table class="w-full min-w-[560px] text-[10px]"><thead class="bg-purple-100 text-purple-800"><tr><th class="p-2 text-left">StockIn_ID</th><th class="p-2 text-left">Date</th><th class="p-2 text-left">Item_ID</th><th class="p-2 text-center">Quantity</th><th class="p-2 text-left">Unit</th><th class="p-2 text-left">Serail</th></tr></thead><tbody>' + peripheralRows + '</tbody></table></div></div>';
+                        }
+                        html += '<tr class="hover:bg-pink-50/40"><td class="p-3 text-center text-gray-400 align-top">' + (index + 1) + '</td><td class="p-2 align-top">' + imgHtml + '</td>' +
+                            '<td class="p-3 whitespace-normal align-top"><div class="font-bold text-gray-800">' + escapeSummaryText(name) + '</div>' +
+                            (assetId ? '<div class="text-[10px] text-pink-600 mt-1">' + escapeSummaryText(assetId) + '</div>' : '') + peripheralHtml +
+                            '</td><td class="p-3 text-center align-top">' + cyberHtml + '</td></tr>';
+                    });
+                    html += '</tbody></table></div></div>';
                 });
-                html += '</tbody></table></div></div>';
+                html += '</section>';
             });
             host.innerHTML = html;
         }
@@ -1000,15 +1017,15 @@
                 const host = document.getElementById('returnSummaryContent');
                 if (host) host.innerHTML = '<div class="text-center p-8 text-gray-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดข้อมูลส่งคืน...</div>';
                 try {
-                    const [stockRes, invRes] = await Promise.all([
-                        fetchAPI(`${SCRIPT_URL}?action=getStockOut`),
-                        fetchAPI(`${SCRIPT_URL}?action=getInventory`).catch(() => [])
-                    ]);
+                    const stockRes = await fetchAPI(\`\${SCRIPT_URL}?action=getStockOut\`);
                     const stockList = Array.isArray(stockRes) ? stockRes : (stockRes.data || []);
-                    const invList = Array.isArray(invRes) ? invRes : (invRes.data || []);
-                    document.getElementById('summaryTotalStockIn').innerText = stockList.length;
-                    document.getElementById('summaryTotalInventory').innerText = invList.length;
-                    renderReturnSummary(stockList);
+                    const returnRecords = stockList.filter(record => String(record.Note1 || '').trim().toUpperCase() === 'RETURN');
+                    const inventoryCount = returnRecords.reduce((sum, record) => sum + (Array.isArray(record.items) ? record.items.length : 0), 0);
+                    const totalBillsEl = document.getElementById('summaryTotalStockIn');
+                    const totalInventoryEl = document.getElementById('summaryTotalInventory');
+                    if (totalBillsEl) totalBillsEl.innerText = returnRecords.length.toLocaleString('th-TH');
+                    if (totalInventoryEl) totalInventoryEl.innerText = inventoryCount.toLocaleString('th-TH');
+                    renderReturnSummary(returnRecords);
                     returnSummaryLoaded = true;
                 } catch(e) {
                     console.warn('Return summary load warning:', e);
@@ -1668,14 +1685,14 @@
                     const periCount = item.peripheralList ? item.peripheralList.length : 0;
                     peripheralCol = `
                         <div class="flex flex-col items-center gap-1">
-                            <span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-plug"></i> มีอุปกรณ์ต่อพ่วง (${periCount})</span>
+                            <span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-plug"></i> มีอะไหล่ที่ถอดเก็บ (${periCount})</span>
                             <button type="button" onclick="openPeripheralModal(${index})" class="px-2.5 py-1 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold shadow-sm transition-all flex items-center gap-1">
                                 <i class="fa-solid fa-plus-circle"></i> เพิ่มอุปกรณ์
                             </button>
                         </div>
                     `;
                     peripheralCardHTML = `<div class="mt-2 pt-2 border-t border-purple-100 flex justify-between items-center text-xs">
-                        <span class="text-purple-700 font-bold"><i class="fa-solid fa-plug"></i> อุปกรณ์ต่อพ่วง (${periCount})</span>
+                        <span class="text-purple-700 font-bold"><i class="fa-solid fa-plug"></i> อะไหล่ที่ถอดเก็บ (${periCount})</span>
                         <button type="button" onclick="openPeripheralModal(${index})" class="px-2.5 py-1 bg-purple-600 text-white rounded-lg font-bold">เพิ่มอุปกรณ์</button>
                     </div>`;
                 } else {
@@ -1747,7 +1764,7 @@
             const itemCode = document.getElementById('periItemCode').value || '';
 
             closeModal('peripheralModal');
-            showLoading(true, 'กำลังบันทึกอุปกรณ์ต่อพ่วง...');
+            showLoading(true, 'กำลังบันทึกอะไหล่ที่ถอดเก็บ...');
 
             try {
                 const payload = {
@@ -1773,7 +1790,7 @@
 
                 showLoading(false);
                 renderSavedTable();
-                Swal.fire({ icon: 'success', title: 'บันทึกอุปกรณ์ต่อพ่วงสำเร็จ', toast: true, position: 'top-end', timer: 1500, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'บันทึกอะไหล่ที่ถอดเก็บสำเร็จ', toast: true, position: 'top-end', timer: 1500, showConfirmButton: false });
             } catch (e) {
                 showLoading(false);
                 Swal.fire('Error', e.message, 'error');
@@ -2170,7 +2187,7 @@
                             }).join('');
 
                             periHtml = '<div class="mt-2 bg-purple-50/50 p-2 rounded-lg border border-purple-100 w-full whitespace-normal">' +
-                                '<p class="text-[10px] font-bold text-purple-700 flex items-center gap-1 mb-1"><i class="fa-solid fa-plug"></i> อุปกรณ์ต่อพ่วง (' + item.peripherals.length + ' รายการ)</p>' +
+                                '<p class="text-[10px] font-bold text-purple-700 flex items-center gap-1 mb-1"><i class="fa-solid fa-plug"></i> อะไหล่ที่ถอดเก็บ (' + item.peripherals.length + ' รายการ)</p>' +
                                 '<ul class="text-[10px] text-gray-600 list-disc pl-4 space-y-0.5">' + periListItems + '</ul>' +
                                 '</div>';
                         }
