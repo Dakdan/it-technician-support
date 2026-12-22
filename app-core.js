@@ -189,6 +189,28 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
+
+      // แสดงผลยืนยันหลังหน้า Menu โหลดใหม่ภายใต้ Service Worker เวอร์ชันใหม่แล้ว
+      if (sessionStorage.getItem('udh-pwa-update-complete') === '1') {
+        sessionStorage.removeItem('udh-pwa-update-complete');
+        if (typeof Swal !== 'undefined') {
+          installUpdateModalStyles();
+          await Swal.fire({
+            title: 'อัปเดตระบบเรียบร้อยแล้ว',
+            html: `
+              <div style="text-align:center">
+                <img src="./it_team_icon.jpg" alt="ทีม IT โรงพยาบาลอุดรธานี" style="display:block;width:104px;height:104px;max-width:34vw;object-fit:contain;margin:0 auto 15px;border-radius:20px;background:#fff;padding:5px;box-shadow:0 8px 24px rgba(31,41,55,.14);border:1px solid #f1d5e5">
+                <div style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700">● ติดตั้งเวอร์ชันใหม่แล้ว</div>
+                <p style="margin:14px 0 0;color:#475569;font-size:14px;line-height:1.7">ระบบ IT Technician Support พร้อมใช้งานในเวอร์ชันล่าสุดแล้ว</p>
+              </div>`,
+            icon: 'success',
+            confirmButtonText: 'เริ่มใช้งาน',
+            confirmButtonColor: '#be185d',
+            allowOutsideClick: false,
+            customClass: { popup: 'udh-update-popup', title: 'udh-update-title', htmlContainer: 'udh-update-html', confirmButton: 'udh-update-confirm' }
+          });
+        }
+      }
       console.log('⚡ [PWA] ServiceWorker registered from Menu:', reg.scope);
 
       const offerUpdate = async () => {
@@ -262,16 +284,9 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
           window.location.reload();
         }, { once: true });
 
+        // บันทึกสถานะไว้เพื่อแจ้งผลหลัง controllerchange และ reload หน้า Menu
+        sessionStorage.setItem('udh-pwa-update-complete', '1');
         reg.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
-        await Swal.fire({
-          title: 'กำลังอัปเดตระบบ',
-          html: '<div style="color:#64748b;font-size:14px;line-height:1.6">กรุณารอสักครู่ ระบบกำลังเตรียมเวอร์ชันใหม่</div>',
-          icon: 'info',
-          showConfirmButton: false,
-          allowOutsideClick: false,
-          allowEscapeKey: false,
-          timer: 1800
-        });
       };
 
       if (reg.waiting) offerUpdate();
