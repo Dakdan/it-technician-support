@@ -158,12 +158,66 @@ function isIOS() {
   return /iPad|iPhone|iPod/.test(ua) || isTouchMac;
 }
 
-// 2. ลงทะเบียน Service Worker
+// 2. ลงทะเบียน Service Worker และประสานการอัปเดตแบบปลอดภัย
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then((reg) => console.log('⚡ [PWA] ServiceWorker registered:', reg.scope))
-      .catch((err) => console.error('❌ [PWA] ServiceWorker registration failed:', err));
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js');
+      console.log('⚡ [PWA] ServiceWorker registered:', reg.scope);
+
+      const offerUpdate = async () => {
+        if (!reg.waiting || window.__pwaUpdatePromptOpen) return;
+        if (typeof Swal === 'undefined') {
+          console.warn('[PWA] Update is waiting; SweetAlert2 is unavailable.');
+          return;
+        }
+        window.__pwaUpdatePromptOpen = true;
+        const result = await Swal.fire({
+          title: 'มีเวอร์ชันใหม่พร้อมใช้งาน',
+          text: 'ระบบจะตรวจสอบแท็บอื่นก่อนอัปเดต เพื่อป้องกันข้อมูลที่กำลังกรอกสูญหาย',
+          icon: 'info',
+          showCancelButton: true,
+          confirmButtonText: 'ตรวจสอบและอัปเดต',
+          cancelButtonText: 'อัปเดตภายหลัง',
+          confirmButtonColor: '#d63384'
+        });
+        window.__pwaUpdatePromptOpen = false;
+        if (!result.isConfirmed) return;
+
+        const guard = window.PWAUpdateGuard;
+        if (!guard) {
+          await Swal.fire('ยังไม่พร้อมอัปเดต', 'ไม่พบตัวป้องกันข้อมูลสูญหาย กรุณาอัปเดตภายหลัง', 'warning');
+          return;
+        }
+        const check = await guard.checkOtherTabs(900);
+        if (!check.safe) {
+          await Swal.fire({
+            title: 'ยังไม่สามารถอัปเดตได้',
+            text: check.reason === 'another-tab-has-unsaved-work'
+              ? 'พบแท็บอื่นที่ยังมีข้อมูลกำลังแก้ไขหรือกำลังบันทึก กรุณาบันทึกหรือปิดงานในแท็บนั้นก่อน'
+              : 'แท็บนี้ยังมีข้อมูลที่แก้ไขหรือกำลังบันทึก กรุณาบันทึกให้เรียบร้อยก่อน',
+            icon: 'warning',
+            confirmButtonColor: '#d63384'
+          });
+          return;
+        }
+        reg.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
+        await Swal.fire({ title: 'กำลังเตรียมอัปเดต', text: 'จะไม่บังคับรีโหลดแท็บที่กำลังทำงาน', icon: 'success', timer: 1600, showConfirmButton: false });
+      };
+
+      if (reg.waiting) offerUpdate();
+      reg.addEventListener('updatefound', () => {
+        const installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller) offerUpdate();
+        });
+      });
+      // ตรวจเวอร์ชันใหม่เมื่อเปิดเมนู โดยไม่บังคับ reload
+      reg.update().catch(err => console.warn('[PWA] Update check failed:', err));
+    } catch (err) {
+      console.error('❌ [PWA] ServiceWorker registration failed:', err);
+    }
   });
 }
 
