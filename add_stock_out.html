@@ -1017,7 +1017,7 @@
                 const host = document.getElementById('returnSummaryContent');
                 if (host) host.innerHTML = '<div class="text-center p-8 text-gray-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดข้อมูลส่งคืน...</div>';
                 try {
-                    const stockRes = await fetchAPI(\`\${SCRIPT_URL}?action=getStockOut\`);
+                    const stockRes = await fetchAPI(`${SCRIPT_URL}?action=getStockOut`);
                     const stockList = Array.isArray(stockRes) ? stockRes : (stockRes.data || []);
                     const returnRecords = stockList.filter(record => String(record.Note1 || '').trim().toUpperCase() === 'RETURN');
                     const inventoryCount = returnRecords.reduce((sum, record) => sum + (Array.isArray(record.items) ? record.items.length : 0), 0);
@@ -2252,12 +2252,50 @@
             
             const footerAction = document.getElementById('detailFooterAction');
             if (footerAction) {
-                footerAction.innerHTML = `<button type="button" onclick="closeModal('detailModal')" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition">ปิดหน้าต่าง</button>`;
+                footerAction.innerHTML = (type === 'stockOut' ? '<button type="button" onclick="editRecordFromDetail()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition"><i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขบิลนี้</button> ' : '') + '<button type="button" onclick="closeModal(\'detailModal\')" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition">ปิดหน้าต่าง</button>';
             }
 
             document.getElementById('detailModal').classList.remove('hidden');
         }
 
+        function editRecordFromDetail() {
+            if (!activeDetailRecord || activeDetailRecord.type !== 'stockOut' || !activeDetailRecord.record) return Swal.fire('แจ้งเตือน', 'ไม่พบข้อมูลบิลสำหรับแก้ไข', 'warning');
+            const record = activeDetailRecord.record;
+            const stockOutId = record.Stock_Out_ID || record.StockOut_ID || record.Stock_In_ID || record.StockIn_ID || '';
+            const stockOutNo = record.Stock_Out_No || record.StockOut_No || record.Stock_In_No || record.No || '';
+            if (!stockOutId) return Swal.fire('ไม่สามารถแก้ไขได้', 'ไม่พบ Stock_Out_ID ของบิลนี้ จึงไม่สามารถบันทึกกลับไปยังบิลเดิมได้', 'error');
+            currentSessionStockOutId = stockOutId;
+            currentSessionStockOutNo = stockOutNo;
+            const rawDate = record.Date_Time || record.Timestamp || record.Date || '';
+            if (rawDate) { const d = new Date(rawDate); if (!Number.isNaN(d.getTime())) { const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000); document.getElementById('displayDateTime').value = local.toISOString().slice(0,16); } }
+            const sourceValue = record.Source_Type || record.sourceType || '';
+            document.getElementById('Source_Type').value = sourceValue;
+            const deptValue = record.DEPT_ID || record.Dept_ID || record.Department || '';
+            if (tomSelectDept) { tomSelectDept.unlock(); tomSelectDept.setValue(String(deptValue), true); } else document.getElementById('DEP_ID').value = String(deptValue);
+            const refValue = record.Reference_No || record.referenceNo || '';
+            if (tomSelectReference) { tomSelectReference.unlock(); if (refValue && !tomSelectReference.options[refValue]) tomSelectReference.addOption({value:refValue,text:refValue}); tomSelectReference.setValue(refValue, true); } else document.getElementById('Reference_No').value = refValue;
+            uploadedDocFileName = record.Doc_ID || record.docId || ''; uploadedDocFileBase64 = null;
+            const docLabel = document.getElementById('docFileNameDisplay'); if (docLabel) docLabel.textContent = uploadedDocFileName || 'ไม่มีเอกสารแนบเดิม (เลือกไฟล์ใหม่ได้)';
+            const docInput = document.getElementById('Doc_ID_File'); if (docInput) docInput.value = '';
+            const rawItems = Array.isArray(record.items) ? record.items : (Array.isArray(record.assets) ? record.assets : []);
+            savedItemsList = rawItems.map(item => ({ ...item, AssetID:item.AssetID || item.Asset_ID || item.AssetId || '', NoID:item.NoID || item.NOID || '', NOID:item.NOID || item.NoID || '', Inv_ID:item.Inv_ID || item.inv_id || '', FullDescription:item.FullDescription || item.Asset_FullDescription || item.Spec_Detail || item.Spec_Detai || '', Spec_Detai:item.Spec_Detai || item.Spec_Detail || item.FullDescription || '', InvStatus:item.InvStatus || item.Inv_Status || '', Inv_Status:item.Inv_Status || item.InvStatus || '', Asset_Type:item.Asset_Type || item.Type_ID || '', Asset_Type_Name:item.Asset_Type_Name || item.Asset_Type_Group || '', Peripherals:item.Peripherals == 1 || item.Peripherals === '1' || (Array.isArray(item.peripherals) && item.peripherals.length) ? 1 : 0, peripheralList:Array.isArray(item.peripherals) ? item.peripherals : (Array.isArray(item.peripheralList) ? item.peripheralList : []) }));
+            document.getElementById('displayStockInId').innerText = stockOutId;
+            document.getElementById('sessionStockInText').innerText = stockOutNo || stockOutId;
+            document.getElementById('sessionStockInBadge').classList.remove('hidden');
+            document.getElementById('summarySourceTypeBadge').innerText = sourceValue || '-';
+            document.getElementById('summaryStockIdDisplay').innerText = stockOutNo || stockOutId;
+            document.getElementById('summaryDeptDisplay').innerText = departmentMap[deptValue] || deptValue || '-';
+            document.getElementById('summaryRefDisplay').innerText = refValue ? 'หมายเหตุ/อ้างอิง: ' + refValue : 'หมายเหตุ/อ้างอิง: -';
+            document.getElementById('displayItUser').value = record.IT_User || record.itUser || getSafeDisplayName();
+            document.getElementById('headerFormContainer').classList.remove('hidden');
+            document.getElementById('confirmedHeaderSummary').classList.add('hidden');
+            document.getElementById('headerActionBlock').classList.remove('hidden');
+            document.querySelectorAll('.header-input').forEach(el => { el.disabled = false; el.classList.remove('bg-gray-100','cursor-not-allowed'); });
+            const entry = document.getElementById('itemEntrySection'); if (entry) entry.classList.remove('opacity-50','pointer-events-none');
+            document.getElementById('btnSign').disabled = savedItemsList.length === 0;
+            historyDataLoaded = false; renderSavedTable(); closeModal('detailModal'); switchTab('stockin'); window.scrollTo({top:0,behavior:'smooth'});
+            Swal.fire({icon:'info',title:'เปิดโหมดแก้ไขบิล',text:'ข้อมูลหัวบิลและรายการครุภัณฑ์ถูกโหลดกลับเข้าแบบฟอร์มแล้ว กดบันทึกหัวบิลเพื่ออัปเดตบิลเดิม',confirmButtonText:'รับทราบ'});
+        }
         function printHistoryAssetSticker(recordItemIndex) {
             if (!activeDetailRecord || !activeDetailRecord.record) return;
             const recordItems = activeDetailRecord.record.items || activeDetailRecord.record.assets || [];
