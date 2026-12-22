@@ -1204,7 +1204,7 @@
             filtered.slice().reverse().forEach(({row, items, matches}, index) => {
                 const rawDate = row.Date_Time || row.Timestamp || row.date;
                 const dateStr = rawDate ? new Date(rawDate).toLocaleString('th-TH', {dateStyle:'short', timeStyle:'short'}) : '-';
-                const deptDisplay = row.DEPT_ID || departmentMap[row.DEPT_ID] || '-';
+                const deptDisplay = row.DEPT_NAME || departmentMap[row.DEPT_ID] || row.DEPT_ID || '-';
                 const stockNo = row.Stock_Out_No || row.StockOut_No || row.Stock_Out_ID || row.StockOut_ID;
                 const matchedIds = (query ? matches : items).map(item => item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '-');
                 const idsText = matchedIds.join(', ') || '-';
@@ -2074,7 +2074,7 @@
                 const stockInNo = record.Stock_In_No || record.StockIn_No || '-';
                 const stockInId = record.Stock_In_ID || record.StockIn_ID || '-';
                 const dateTime = record.Date_Time || record.Timestamp || record.Date || '-';
-                const deptId = record.DEPT_ID || record.Dept_ID || record.Department || '-';
+                const deptId = record.DEPT_NAME || departmentMap[record.DEPT_ID] || record.DEPT_ID || record.Dept_ID || record.Department || '-';
                 const docId = record.Doc_ID || '-';
                 const sourceType = record.Source_Type || record.sourceType || record.Job_Type || '-';
                 const refNo = record.Reference_No || record.referenceNo || record.Doc_ID || '-';
