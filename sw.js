@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const CACHE_PREFIX = 'it-udh-pwa-';
-const CACHE_NAME = 'it-udh-pwa-v5';
+const CACHE_NAME = 'it-udh-pwa-v6';
 
 // 1. เพิ่มไฟล์ระบบหลักให้ครอบคลุมทุกไฟล์ที่ต้องใช้ขณะออฟไลน์
 const urlsToCache = [
@@ -14,6 +14,7 @@ const urlsToCache = [
   './login-script.js',
   './app-core.js',
   './pwa-update-guard.js',
+  './it_team_icon.jpg',
   './indexeddb.js',
   './invstock.js',
   './manifest.json',
