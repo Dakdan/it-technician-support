@@ -281,11 +281,11 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (reloading) return;
           reloading = true;
+          // ตั้งสถานะสำเร็จเฉพาะเมื่อ Service Worker ใหม่เข้าควบคุมจริงแล้ว
+          sessionStorage.setItem('udh-pwa-update-complete', '1');
           window.location.reload();
         }, { once: true });
 
-        // บันทึกสถานะไว้เพื่อแจ้งผลหลัง controllerchange และ reload หน้า Menu
-        sessionStorage.setItem('udh-pwa-update-complete', '1');
         reg.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
       };
 
