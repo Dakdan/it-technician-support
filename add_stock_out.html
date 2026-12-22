@@ -324,7 +324,7 @@
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Source_Type"><i class="fa-solid fa-turn-down text-pink-400 w-5"></i> เลือกแหล่งที่มา (Source INV) <span class="text-pink-500">*</span></label>
                         <select id="Source_Type" required class="w-full px-4 py-3 border border-pink-200 rounded-2xl text-sm bg-white/70 focus:bg-white focus:border-pink-400 outline-none transition-all shadow-sm header-input">
                             <option value="">-- เลือกแหล่งครุภัณฑ์ --</option>
-                            <option value="คลังครุภัณฑ์ใหม่">คลังครุภัณฑ์จากคลัง</option>
+                            <option value="คลังครุภัณฑ์จากคลัง">คลังครุภัณฑ์จากคลัง</option>
                             <option value="ครุภัณฑ์นอกคลัง">ครุภัณฑ์นอกคลัง</option>                            
                             
                         </select>
@@ -391,7 +391,7 @@
                     <div class="relative w-full">
                         <input type="text" id="assetQuery" onkeyup="debouncedSearch()" class="w-full pl-12 pr-12 py-3.5 border-2 border-pink-100 rounded-2xl text-sm bg-white focus:border-pink-400 focus:ring-4 focus:ring-pink-100 outline-none transition-all shadow-sm" placeholder="พิมพ์ Asset ID, S/N หรือชื่อ เพื่อค้นหา... (Live Search)">
                         <i class="fa-solid fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-pink-300 text-lg"></i>
-                        <button onclick="openAssetScanChoices()" class="absolute right-2 top-1/2 transform -translate-y-1/2 text-white bg-gradient-to-r from-pink-400 to-pink-500 hover:from-pink-500 hover:to-pink-600 p-2 rounded-xl transition-all shadow-sm">
+                        <button onclick="openScanner('assetQuery')" class="absolute right-2 top-1/2 transform -translate-y-1/2 text-white bg-gradient-to-r from-pink-400 to-pink-500 hover:from-pink-500 hover:to-pink-600 p-2 rounded-xl transition-all shadow-sm">
                             <i class="fa-solid fa-qrcode"></i>
                         </button>
                     </div>
@@ -609,7 +609,7 @@
                     <label class="block mb-1 font-bold text-gray-700 text-xs"><i class="fa-solid fa-barcode text-purple-500 mr-1"></i> รหัสอุปกรณ์ (Item_Code)</label>
                     <div class="relative w-full">
                         <input type="text" id="periItemCode" placeholder="ระบุหรือสแกน Item_Code..." class="w-full pr-10 p-2.5 border border-purple-200 rounded-xl text-sm focus:border-purple-400 outline-none">
-                        <button type="button" onclick="openPeripheralSerialScanner()" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-purple-600 text-white p-1.5 rounded-lg hover:bg-purple-700 transition-colors shadow-sm">
+                        <button type="button" onclick="openScanner('periItemCode')" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-purple-600 text-white p-1.5 rounded-lg hover:bg-purple-700 transition-colors shadow-sm">
                             <i class="fa-solid fa-qrcode text-xs"></i>
                         </button>
                     </div>
@@ -674,25 +674,6 @@
         </div>
     </div>
 
-    <div id="assetScanChoices" class="hidden fixed inset-0 bg-black/60 z-[9998] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
-            <h3 class="font-bold text-gray-800 mb-4">สแกนครุภัณฑ์</h3>
-            <div class="flex gap-3 mb-3">
-                <button type="button" onclick="assetScanCamera()" class="bg-pink-600 text-white px-4 py-2 rounded-xl">เปิดกล้อง</button>
-                <button type="button" onclick="document.getElementById('assetScanFile').click()" class="bg-pink-100 text-pink-800 px-4 py-2 rounded-xl">เลือกรูป</button>
-            </div>
-            <input id="assetScanFile" type="file" accept="image/*" class="hidden" onchange="scanAssetImage(this)">
-            <div id="assetImageReader" class="mb-2"></div>
-            <p id="assetScanStatus" role="status" class="text-sm text-red-600 mb-2"></p>
-            <button type="button" onclick="closeAssetScanChoices()" class="text-gray-600">ยกเลิก</button>
-        </div>
-    </div>
-    <div id="peripheralSerialModal" class="hidden fixed inset-0 bg-black/90 z-[10000] flex flex-col justify-center items-center p-4">
-        <h3 class="text-white font-bold text-lg mb-3">สแกน Serial Number อุปกรณ์</h3>
-        <div id="peripheralSerialReader" class="w-full max-w-sm bg-black rounded-xl overflow-hidden"></div>
-        <p id="peripheralSerialStatus" role="status" class="text-white text-sm my-3"></p>
-        <button type="button" onclick="closePeripheralSerialScanner()" class="bg-white/20 text-white px-6 py-2 rounded-full">ยกเลิก</button>
-    </div>
     <!-- Modal: Scanner -->
     <div id="scannerModal" class="hidden fixed inset-0 bg-black/95 z-[9999] flex flex-col justify-center items-center p-4 backdrop-blur-md">
         <h3 class="text-white text-xl font-bold mb-2"><i class="fa-solid fa-qrcode text-pink-500 mr-2"></i> สแกนบาร์โค้ด / QR Code</h3>
@@ -1268,7 +1249,7 @@
                         assetResults = window.addStockOutLocalAssetCache.filter(item => {
                             const searchableValues = [
                                 item.AssetID, item.NoID, item.NOID, item.Serial,
-                                item.FullDescription, item.Spec_Detail,
+                                item.FullDescription, item.Spec_Detai,
                                 item.Asset_Name, item.Asset_Type_Name
                             ];
                             return searchableValues.some(value =>
@@ -1287,21 +1268,6 @@
                     return;
                 }
 
-                // Rank the returned results by occurrences of the search terms.
-                const terms = [...new Set(q.toLocaleLowerCase().split(/\s+/).filter(Boolean))];
-                const scoreResult = item => {
-                    const fields = [...new Set([
-                        item.AssetID, item.NoID, item.NOID, item.Serial, item.Serial_No, item.SN,
-                        item.FullDescription, item.Asset_FullDescription, item.Spec_Detail,
-                        item.Spec_Detail, item.Asset_Name, item.Asset_Type_Name
-                    ].filter(value => value != null && String(value).trim())
-                     .map(value => String(value).toLocaleLowerCase()))];
-                    return terms.reduce((total, term) => total + fields.reduce((count, field) =>
-                        count + field.split(term).length - 1, 0), 0);
-                };
-                assetResults = assetResults.map((item, index) => ({ item, index, score: scoreResult(item) }))
-                    .sort((a, b) => b.score - a.score || a.index - b.index)
-                    .map(result => result.item);
                 assetResults.forEach(item => {
                     const d = document.createElement('div');
                     d.className = "p-3.5 bg-white rounded-2xl border border-pink-100 flex justify-between items-center cursor-pointer shadow-sm hover:border-pink-300 transition-all mb-2";
@@ -1314,7 +1280,7 @@
                     d.innerHTML = `
                         <div class="flex-grow pr-4">
                             <p class="text-[13px] font-bold text-pink-500 uppercase tracking-tight mb-0.5">${highlightedID}</p>
-                            <p class="text-xs font-bold text-gray-700 leading-tight">${item.FullDescription || item.Asset_FullDescription || item.Spec_Detai || item.Spec_Detail || item.Asset_Name || '-'}</p>
+                            <p class="text-xs font-bold text-gray-700 leading-tight">${item.FullDescription || '-'}</p>
                             <p class="text-[11px] font-medium text-gray-500 mt-1">S/N: ${highlightedSerial} | ${item.AgeInfo || '-'}</p>
                         </div>
                         <div>
@@ -1429,7 +1395,7 @@
 
             document.getElementById('modalAssetID').innerText = tempSelectedAsset.AssetID || tempSelectedAsset.NoID || tempSelectedAsset.NOID || '-';
             document.getElementById('modalAge').innerText = tempSelectedAsset.AgeInfo || tempSelectedAsset.Asset_AgeInfo || '-';
-            document.getElementById('modalSpec').value = tempSelectedAsset.Spec_Detail || tempSelectedAsset.FullDescription || '-';
+            document.getElementById('modalSpec').value = tempSelectedAsset.Spec_Detai || tempSelectedAsset.FullDescription || '-';
             document.getElementById('modalStatus').value = tempSelectedAsset.InvStatus || tempSelectedAsset.Inv_Status || 'เตรียมส่งคืน';
             
             const typeSelect = document.getElementById('modalAssetType');
@@ -1463,7 +1429,7 @@
             if (!typeVal) return Swal.fire('แจ้งเตือน', 'กรุณาเลือกประเภทครุภัณฑ์', 'warning');
 
             tempSelectedAsset.FullDescription = specVal;
-            tempSelectedAsset.Spec_Detail = specVal;
+            tempSelectedAsset.Spec_Detai = specVal;
             tempSelectedAsset.InvStatus = statusVal;
             tempSelectedAsset.Inv_Status = statusVal;
             tempSelectedAsset.Peripherals = periphVal;
@@ -2018,11 +1984,14 @@
             if (Array.isArray(recordItems) && recordItems.length > 0) {
                 const groupedItems = {};
                 recordItems.forEach((item, recordItemIndex) => {
-                    const enrichedItem = window.globalInventoryRecords.find(inv => 
-                        (inv.Inv_ID && item.Inv_ID && inv.Inv_ID === item.Inv_ID) || 
-                        (inv.Inv_No && item.Inv_No && inv.Inv_No === item.Inv_No) ||
-                        (inv.AssetID && item.AssetID && item.AssetID !== "-" && inv.AssetID === item.AssetID) ||
-                        (inv.NOID && item.NOID && item.NOID !== "-" && inv.NOID === item.NOID)
+                    const identifiers = record => [
+                        record.Inv_ID, record.inv_id, record.Inv_No,
+                        record.AssetID, record.Asset_ID, record.AssetId, record.NOID, record.NoID
+                    ].filter(value => value != null && String(value).trim() && String(value).trim() !== '-')
+                     .map(value => String(value).trim().toUpperCase());
+                    const itemIds = identifiers(item);
+                    const enrichedItem = window.globalInventoryRecords.find(inv =>
+                        identifiers(inv).some(id => itemIds.includes(id))
                     ) || {};
                     const typeName = enrichedItem.Asset_Type_Name || item.Asset_Type_Name || enrichedItem.Asset_Type_Group || item.Asset_Type_Group || 'ไม่ระบุประเภท';
                     
@@ -2063,8 +2032,19 @@
                     list.forEach(({ item, enrichedItem, recordItemIndex }) => {
                         subGlobalIdx++;
                         const aId = enrichedItem.AssetID || item.AssetID || item.Asset_ID || enrichedItem.NOID || item.NOID || item.NoID || '-';
-                        const desc = enrichedItem.Asset_FullDescription || item.Asset_FullDescription || enrichedItem.FullDescription || item.FullDescription || item.Spec_Detai || 'ไม่มีข้อมูลรายละเอียด';
-                        const age = enrichedItem.Asset_AgeInfo || item.Asset_AgeInfo || item.Age || item.AgeInfo || 'ไม่ระบุ';
+                        const descriptionSources = [
+                            enrichedItem, item, enrichedItem.Asset_Detail, enrichedItem.rawData,
+                            item.Asset_Detail, item.rawData
+                        ].filter(Boolean);
+                        const desc = descriptionSources.flatMap(source => [
+                            source.Asset_FullDescription, source.FullDescription, source.Spec_Detail,
+                            source.Spec_Detai, source.Asset_Name
+                        ]).find(value => value != null && String(value).trim() && String(value).trim() !== '-')
+                            || 'ไม่มีข้อมูลรายละเอียด';
+                        const age = descriptionSources.flatMap(source => [
+                            source.Asset_AgeInfo, source.AgeInfo, source.Age, source['อายุ']
+                        ]).find(value => value != null && String(value).trim() && String(value).trim() !== '-')
+                            ?? 'ไม่ระบุ';
                         const stat = item.Inv_Status || enrichedItem.Inv_Status || item.Status || 'รอตรวจสอบ';
                         
                         const rawImgSource = getItemImageSource(item) || getItemImageSource(enrichedItem);
@@ -2194,90 +2174,6 @@
             }, 100);
         }
 
-        let peripheralSerialReader = null;
-        let peripheralSerialStart = null;
-        let peripheralSerialClosing = false;
-        async function openPeripheralSerialScanner() {
-            if (peripheralSerialReader) return;
-            const status = document.getElementById('peripheralSerialStatus');
-            document.getElementById('peripheralSerialModal').classList.remove('hidden');
-            status.textContent = 'กำลังเปิดกล้อง...';
-            peripheralSerialClosing = false;
-            try {
-                peripheralSerialReader = new Html5Qrcode('peripheralSerialReader');
-                peripheralSerialStart = peripheralSerialReader.start(
-                    { facingMode: 'environment' }, { fps: 15, qrbox: 250 },
-                    text => {
-                        if (peripheralSerialClosing) return;
-                        document.getElementById('periItemCode').value = text;
-                        closePeripheralSerialScanner();
-                    }, () => {}
-                );
-                await peripheralSerialStart;
-                if (!peripheralSerialClosing) status.textContent = 'จัดบาร์โค้ดหรือ QR Code ให้อยู่ในกรอบ';
-            } catch (e) {
-                status.textContent = 'เปิดกล้องไม่ได้ กรุณาตรวจสอบสิทธิ์กล้อง';
-                if (peripheralSerialReader) {
-                    try { peripheralSerialReader.clear(); } catch (err) {}
-                }
-                peripheralSerialReader = null;
-                peripheralSerialStart = null;
-            }
-        }
-        async function closePeripheralSerialScanner() {
-            if (peripheralSerialClosing) return;
-            peripheralSerialClosing = true;
-            if (peripheralSerialStart) {
-                try { await peripheralSerialStart; } catch (e) {}
-            }
-            if (peripheralSerialReader) {
-                try {
-                    if (peripheralSerialReader.isScanning) await peripheralSerialReader.stop();
-                } catch (e) { console.error(e); }
-                try { peripheralSerialReader.clear(); } catch (e) {}
-            }
-            peripheralSerialReader = null;
-            peripheralSerialStart = null;
-            document.getElementById('peripheralSerialModal').classList.add('hidden');
-            peripheralSerialClosing = false;
-        }
-        function openAssetScanChoices() {
-            document.getElementById('assetScanStatus').textContent = '';
-            document.getElementById('assetScanChoices').classList.remove('hidden');
-        }
-        function closeAssetScanChoices() {
-            document.getElementById('assetScanChoices').classList.add('hidden');
-        }
-        function assetScanCamera() {
-            closeAssetScanChoices();
-            openScanner('assetQuery');
-        }
-        let assetImageScanning = false;
-        async function scanAssetImage(input) {
-            const file = input.files[0];
-            input.value = '';
-            if (!file || assetImageScanning) return;
-            assetImageScanning = true;
-            const status = document.getElementById('assetScanStatus');
-            status.textContent = '';
-            let reader;
-            try {
-                reader = new Html5Qrcode('assetImageReader');
-                const text = await reader.scanFile(file, true);
-                let value = text.trim();
-                const match = value.match(/IcmAssetDetail\/([^\/]+)/);
-                if (match) value = match[1];
-                document.getElementById('assetQuery').value = value;
-                closeAssetScanChoices();
-                searchAsset();
-            } catch (e) {
-                status.textContent = 'อ่านรหัสจากรูปไม่ได้ กรุณาเลือกรูปใหม่';
-            } finally {
-                if (reader) { try { reader.clear(); } catch (e) {} }
-                assetImageScanning = false;
-            }
-        }
-
         function initHtml5QrCode() { if (typeof Html5Qrcode !== 'undefined') html5QrCode = new Html5Qrcode("reader"); }
         async function openScanner(id) {
             document.getElementById('scannerModal').classList.remove('hidden');
@@ -2313,3 +2209,9 @@
     </script>
 </body>
 </html>
+
+
+
+
+
+
