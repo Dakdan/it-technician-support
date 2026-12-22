@@ -159,11 +159,37 @@ function isIOS() {
 }
 
 // 2. ลงทะเบียน Service Worker และประสานการอัปเดตแบบปลอดภัย
-if ('serviceWorker' in navigator) {
+// ให้หน้า main_menu.html เป็นศูนย์กลางตรวจสอบและยืนยันการอัปเดตเพียงหน้าเดียว
+const isPwaUpdateMenu = /(?:^|\\/)main_menu\\.html$/i.test(window.location.pathname);
+
+function installUpdateModalStyles() {
+  if (document.getElementById('udh-pwa-update-modal-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'udh-pwa-update-modal-styles';
+  style.textContent = `
+    .udh-update-popup { border-radius: 22px !important; padding: 1.65rem 1.5rem 1.35rem !important; width: min(92vw, 470px) !important; box-shadow: 0 22px 70px rgba(31, 41, 55, .22) !important; }
+    .udh-update-title { color: #831843 !important; font-size: 1.35rem !important; font-weight: 800 !important; padding: 0 !important; }
+    .udh-update-html { margin: 0 !important; color: #475569 !important; }
+    .udh-update-actions { gap: 10px !important; width: 100% !important; margin: 1.25rem auto 0 !important; }
+    .udh-update-confirm { border-radius: 12px !important; padding: 12px 22px !important; font-weight: 700 !important; box-shadow: 0 5px 14px rgba(190, 24, 93, .2) !important; }
+    .udh-update-cancel { border-radius: 12px !important; padding: 12px 20px !important; font-weight: 600 !important; }
+    .udh-update-badge { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px; background:#fdf2f8; color:#be185d; font-size:12px; font-weight:700; letter-spacing:.2px; }
+    .udh-update-mark { width:68px; height:68px; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; border-radius:20px; background:linear-gradient(145deg,#fce7f3,#fbcfe8); color:#be185d; box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 20px rgba(190,24,93,.12); }
+    .udh-update-panel { margin-top:17px; padding:13px 15px; text-align:left; border:1px solid #f1d5e5; border-radius:14px; background:#fff8fc; }
+    .udh-update-panel-row { display:flex; gap:10px; align-items:flex-start; color:#475569; font-size:13px; line-height:1.55; }
+    .udh-update-panel-row + .udh-update-panel-row { margin-top:9px; }
+    .udh-update-dot { flex:0 0 7px; width:7px; height:7px; margin-top:6px; border-radius:50%; background:#db2777; }
+    .udh-update-note { margin:13px 2px 0; color:#64748b; font-size:12px; line-height:1.55; }
+    @media (max-width:480px) { .udh-update-popup { padding:1.35rem 1.1rem 1.1rem !important; } .udh-update-title { font-size:1.18rem !important; } .udh-update-actions { flex-direction:column-reverse !important; } .udh-update-actions button { width:100% !important; margin:0 !important; } }
+  `;
+  document.head.appendChild(style);
+}
+
+if ('serviceWorker' in navigator && isPwaUpdateMenu) {
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
-      console.log('⚡ [PWA] ServiceWorker registered:', reg.scope);
+      console.log('⚡ [PWA] ServiceWorker registered from Menu:', reg.scope);
 
       const offerUpdate = async () => {
         if (!reg.waiting || window.__pwaUpdatePromptOpen) return;
@@ -171,42 +197,78 @@ if ('serviceWorker' in navigator) {
           console.warn('[PWA] Update is waiting; SweetAlert2 is unavailable.');
           return;
         }
-        window.__pwaUpdatePromptOpen = true;
-        const result = await Swal.fire({
-          title: 'มีเวอร์ชันใหม่พร้อมใช้งาน',
-          text: 'ระบบจะตรวจสอบแท็บอื่นก่อนอัปเดต เพื่อป้องกันข้อมูลที่กำลังกรอกสูญหาย',
-          icon: 'info',
-          showCancelButton: true,
-          confirmButtonText: 'ตรวจสอบและอัปเดต',
-          cancelButtonText: 'อัปเดตภายหลัง',
-          confirmButtonColor: '#d63384'
-        });
-        window.__pwaUpdatePromptOpen = false;
-        if (!result.isConfirmed) return;
 
-        const guard = window.PWAUpdateGuard;
-        if (!guard) {
-          await Swal.fire('ยังไม่พร้อมอัปเดต', 'ไม่พบตัวป้องกันข้อมูลสูญหาย กรุณาอัปเดตภายหลัง', 'warning');
-          return;
-        }
-        const check = await guard.checkOtherTabs(900);
-        if (!check.safe) {
-          await Swal.fire({
-            title: 'ยังไม่สามารถอัปเดตได้',
-            text: check.reason === 'another-tab-has-unsaved-work'
-              ? 'พบแท็บอื่นที่ยังมีข้อมูลกำลังแก้ไขหรือกำลังบันทึก กรุณาบันทึกหรือปิดงานในแท็บนั้นก่อน'
-              : check.reason === 'another-tab-did-not-respond'
-                ? 'มีแท็บที่เปิดระบบอยู่แต่ไม่ตอบกลับการตรวจสอบ เพื่อความปลอดภัยจึงยังไม่อัปเดต กรุณาปิดแท็บอื่นแล้วลองใหม่'
-                : check.reason === 'broadcast-channel-unavailable'
-                  ? 'เบราว์เซอร์ไม่รองรับการตรวจสอบแท็บอื่น จึงยังไม่อนุญาตให้อัปเดต'
-                  : 'แท็บนี้ยังมีข้อมูลที่แก้ไขหรือกำลังบันทึก กรุณาบันทึกให้เรียบร้อยก่อน',
-            icon: 'warning',
-            confirmButtonColor: '#d63384'
+        window.__pwaUpdatePromptOpen = true;
+        installUpdateModalStyles();
+        let result;
+        try {
+          result = await Swal.fire({
+            title: 'มีการอัปเดตระบบใหม่',
+            html: `
+              <div style="text-align:center">
+                <div class="udh-update-mark" aria-hidden="true">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17.3 6.7L20 12M4 12l2.7 5.3A7 7 0 0 0 18.4 15"/>
+                  </svg>
+                </div>
+                <div class="udh-update-badge">● พร้อมติดตั้งเวอร์ชันใหม่</div>
+                <p style="margin:13px 0 0;font-size:14px;line-height:1.65;color:#475569">
+                  มีการปรับปรุงระบบ IT Technician Support พร้อมใช้งาน
+                  คุณสามารถเลือกติดตั้งตอนนี้หรือใช้งานเวอร์ชันปัจจุบันต่อไปก่อน
+                </p>
+                <div class="udh-update-panel">
+                  <div class="udh-update-panel-row"><span class="udh-update-dot"></span><span><b>ติดตั้งเมื่อยืนยัน</b><br>ระบบจะเริ่มอัปเดตหลังจากคุณกดปุ่มยืนยันเท่านั้น</span></div>
+                  <div class="udh-update-panel-row"><span class="udh-update-dot"></span><span><b>ไม่รบกวนหน้าทำงาน</b><br>จะไม่สั่งรีโหลดหน้าทำงานอื่นโดยอัตโนมัติ</span></div>
+                </div>
+                <p class="udh-update-note">แนะนำให้บันทึกงานและตรวจสอบว่าไม่มีรายการค้างก่อนเลือกอัปเดต</p>
+              </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'อัปเดตระบบตอนนี้',
+            cancelButtonText: 'ไว้ภายหลัง',
+            reverseButtons: true,
+            focusCancel: true,
+            allowOutsideClick: false,
+            allowEscapeKey: true,
+            buttonsStyling: false,
+            customClass: {
+              popup: 'udh-update-popup',
+              title: 'udh-update-title',
+              htmlContainer: 'udh-update-html',
+              actions: 'udh-update-actions',
+              confirmButton: 'udh-update-confirm',
+              cancelButton: 'udh-update-cancel'
+            },
+            didOpen: () => {
+              const confirm = Swal.getConfirmButton();
+              const cancel = Swal.getCancelButton();
+              if (confirm) { confirm.style.background = 'linear-gradient(135deg,#db2777,#9d174d)'; confirm.style.color = '#fff'; }
+              if (cancel) { cancel.style.background = '#f1f5f9'; cancel.style.color = '#334155'; }
+            }
           });
-          return;
+        } finally {
+          window.__pwaUpdatePromptOpen = false;
         }
+
+        if (!result || !result.isConfirmed || !reg.waiting) return;
+
+        // ผูกการ reload เฉพาะหน้า Menu หลังผู้ใช้ยืนยันและ SW ใหม่เข้าควบคุมแล้ว
+        let reloading = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloading) return;
+          reloading = true;
+          window.location.reload();
+        }, { once: true });
+
         reg.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
-        await Swal.fire({ title: 'กำลังเตรียมอัปเดต', text: 'จะไม่บังคับรีโหลดแท็บที่กำลังทำงาน', icon: 'success', timer: 1600, showConfirmButton: false });
+        await Swal.fire({
+          title: 'กำลังอัปเดตระบบ',
+          html: '<div style="color:#64748b;font-size:14px;line-height:1.6">กรุณารอสักครู่ ระบบกำลังเตรียมเวอร์ชันใหม่</div>',
+          icon: 'info',
+          showConfirmButton: false,
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          timer: 1800
+        });
       };
 
       if (reg.waiting) offerUpdate();
@@ -217,7 +279,8 @@ if ('serviceWorker' in navigator) {
           if (installing.state === 'installed' && navigator.serviceWorker.controller) offerUpdate();
         });
       });
-      // ตรวจเวอร์ชันใหม่เมื่อเปิดเมนู โดยไม่บังคับ reload
+
+      // ตรวจสอบเวอร์ชันเฉพาะเมื่อผู้ใช้อยู่หน้า Menu
       reg.update().catch(err => console.warn('[PWA] Update check failed:', err));
     } catch (err) {
       console.error('❌ [PWA] ServiceWorker registration failed:', err);
