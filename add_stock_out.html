@@ -971,7 +971,7 @@
                         '<span class="font-bold text-gray-700 text-xs"><i class="fa-solid fa-layer-group text-pink-500 mr-1"></i>' + escapeSummaryText(typeName) + '</span>' +
                         '<span class="text-xs font-extrabold text-purple-700">รวม ' + items.length.toLocaleString('th-TH') + ' รายการ</span></div>' +
                         '<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[620px]"><thead class="bg-white text-gray-500 border-b"><tr>' +
-                        '<th class="p-3 text-center w-12">ลำดับ</th><th class="p-3 text-center w-20">รูปภาพ</th><th class="p-3">รายการ / รหัสครุภัณฑ์</th><th class="p-3 text-center">Cyber security</th></tr></thead><tbody class="divide-y divide-gray-100">';
+                        '<th class="p-3 text-center w-12">ลำดับ</th><th class="p-3 text-center w-20">รูปภาพ</th><th class="p-3">รายการ / รหัสครุภัณฑ์</th></tr></thead><tbody class="divide-y divide-gray-100">';
                     items.forEach((item, index) => {
                         const img = getReturnSummaryImage(item);
                         const imgHtml = img
@@ -979,10 +979,11 @@
                             : '<div class="w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto"><i class="fa-regular fa-image"></i></div>';
                         const name = item.FullDescription || item.Asset_FullDescription || item.Spec_Detail || item.Spec_Detai || item.Asset_Name || item.Inv_Receive_Name || '-';
                         const assetId = item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '';
-                        const cyberValue = item.hasCyberSecurity === true ? '1' : (item.Peripherals_Device_Out == null ? '' : String(item.Peripherals_Device_Out).trim());
-                        const cyberHtml = cyberValue
-                            ? '<span title="มีข้อมูลอะไหล่ที่ถอดเก็บ" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1 font-bold"><i class="fa-solid fa-shield-halved"></i><span>Cyber security</span></span>'
-                            : '<span class="text-gray-300">-</span>';
+                        const removedStorageRecorded = item.hasCyberSecurity === true ||
+                            (item.Peripherals_Device_Out != null && String(item.Peripherals_Device_Out).trim() !== '');
+                        const removedStorageBadge = removedStorageRecorded
+                            ? '<span class="inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold text-emerald-700" title="เจ้าหน้าที่บันทึกว่าถอดที่เก็บข้อมูลแล้ว"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200"><i class="fa-solid fa-shield-halved text-blue-600"></i><i class="fa-solid fa-check text-emerald-600 -ml-1"></i></span><span>ถอดที่เก็บข้อมูลแล้ว</span></span>'
+                            : '';
                         let peripheralHtml = '';
                         if (Array.isArray(item.peripherals) && item.peripherals.length) {
                             const peripheralRows = item.peripherals.map(p => {
@@ -1000,8 +1001,8 @@
                         }
                         html += '<tr class="hover:bg-pink-50/40"><td class="p-3 text-center text-gray-400 align-top">' + (index + 1) + '</td><td class="p-2 align-top">' + imgHtml + '</td>' +
                             '<td class="p-3 whitespace-normal align-top"><div class="font-bold text-gray-800">' + escapeSummaryText(name) + '</div>' +
-                            (assetId ? '<div class="text-[10px] text-pink-600 mt-1">' + escapeSummaryText(assetId) + '</div>' : '') + peripheralHtml +
-                            '</td><td class="p-3 text-center align-top">' + cyberHtml + '</td></tr>';
+                            (assetId ? '<div class="text-[10px] text-pink-600 mt-1">' + escapeSummaryText(assetId) + '</div>' : '') + removedStorageBadge + peripheralHtml +
+                            '</td></tr>';
                     });
                     html += '</tbody></table></div></div>';
                 });
@@ -2195,7 +2196,9 @@
                         html += '<tr class="hover:bg-pink-50/60 transition-colors">' +
                             '<td class="p-3 text-center font-bold text-gray-500 align-top">' + subGlobalIdx + '</td>' +
                             '<td class="p-3 text-center align-top">' + imgHtml + '</td>' +
-                            '<td class="p-3 text-pink-600 font-bold align-top">' + aId + '</td>' +
+                            '<td class="p-3 text-pink-600 font-bold align-top">' + aId +
+                            ((item.hasCyberSecurity === true || (item.Peripherals_Device_Out != null && String(item.Peripherals_Device_Out).trim() !== '')) ?
+                            '<div class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200"><i class="fa-solid fa-shield-halved text-blue-600"></i><i class="fa-solid fa-check text-emerald-600 -ml-1"></i></span>ถอดที่เก็บข้อมูลแล้ว</div>' : '') + '</td>' +
                             '<td class="p-3 text-gray-800 whitespace-normal break-words max-w-sm align-top">' +
                             '<span class="block mb-1 font-medium">' + desc + '</span>' +
                             '<span class="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-medium"><i class="fa-solid fa-clock"></i> ' + age + '</span>' +
