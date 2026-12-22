@@ -2,7 +2,8 @@
    sw.js : Service Worker สำหรับจัดการ Offline Cache (IT-UDH PWA)
    ========================================================================== */
 
-const CACHE_NAME = 'it-udh-pwa-v4';
+const CACHE_PREFIX = 'it-udh-pwa-';
+const CACHE_NAME = 'it-udh-pwa-v5';
 
 // 1. เพิ่มไฟล์ระบบหลักให้ครอบคลุมทุกไฟล์ที่ต้องใช้ขณะออฟไลน์
 const urlsToCache = [
@@ -12,6 +13,7 @@ const urlsToCache = [
   './auth-check.js',
   './login-script.js',
   './app-core.js',
+  './pwa-update-guard.js',
   './indexeddb.js',
   './invstock.js',
   './manifest.json',
@@ -22,7 +24,7 @@ const urlsToCache = [
 
 // 1. Install Event : ดาวน์โหลดและบันทึก Assets ตั้งต้น
 self.addEventListener('install', (event) => {
-  self.skipWaiting(); // บังคับให้ SW ตัวใหม่ทำงานทันที
+  // ไม่เรียก skipWaiting อัตโนมัติ: รอให้ผู้ใช้ยืนยันและทุกแท็บปลอดภัยก่อน
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return Promise.all(
@@ -42,8 +44,9 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            console.log('[SW] Deleting old cache:', cache);
+          // ลบเฉพาะ cache รุ่นเก่าของแอปนี้ ห้ามแตะ cache ของแอปอื่นบน origin เดียวกัน
+          if (cache.startsWith(CACHE_PREFIX) && cache !== CACHE_NAME) {
+            console.log('[SW] Deleting old app cache:', cache);
             return caches.delete(cache);
           }
         })
@@ -107,4 +110,9 @@ self.addEventListener('fetch', (event) => {
       });
     })
   );
+});
+
+// Activate only after the user explicitly confirms a safe update.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'ACTIVATE_UPDATE') self.skipWaiting();
 });
