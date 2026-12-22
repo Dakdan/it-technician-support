@@ -206,6 +206,9 @@ if ('serviceWorker' in navigator && isPwaUpdateMenu) {
             title: 'มีการอัปเดตระบบใหม่',
             html: `
               <div style="text-align:center">
+                <div style="width:100%;display:flex;justify-content:center;margin:0 auto 14px">
+                  <img src="./it_team_icon.jpg" alt="ทีม IT โรงพยาบาลอุดรธานี" style="display:block;width:112px;height:112px;max-width:34vw;object-fit:contain;border-radius:22px;background:#fff;padding:5px;box-shadow:0 8px 24px rgba(31,41,55,.14);border:1px solid #f1d5e5">
+                </div>
                 <div class="udh-update-mark" aria-hidden="true">
                   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17.3 6.7L20 12M4 12l2.7 5.3A7 7 0 0 0 18.4 15"/>
