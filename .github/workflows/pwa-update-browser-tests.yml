@@ -1,0 +1,41 @@
+name: PWA update browser tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app-core.js'
+      - 'sw.js'
+      - 'tests/pwa-update/**'
+      - '.github/workflows/pwa-update-browser-tests.yml'
+  push:
+    branches: [feature/smart-pwa-update]
+    paths:
+      - 'app-core.js'
+      - 'sw.js'
+      - 'tests/pwa-update/**'
+      - '.github/workflows/pwa-update-browser-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run PWA update browser tests
+        run: node tests/pwa-update/pwa-update.spec.cjs
+      - name: Verify actual Service Worker lifecycle logic
+        run: node tests/pwa-update/sw-lifecycle.spec.cjs
