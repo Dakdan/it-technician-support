@@ -420,7 +420,7 @@
                                 <tr class="bg-gradient-to-r from-pink-50 to-white text-pink-800 border-b border-pink-100">
                                     <th class="p-4 text-center w-12 font-semibold">#</th>
                                     <th class="p-4 w-20 text-center font-semibold">รูปภาพ</th>
-                                    <th class="p-4 w-36 font-semibold">Asset / NOID</th>
+                                    <th class="p-4 w-36 font-semibold">รหัสครุภัณฑ์</th>
                                     <th class="p-4 font-semibold">รายละเอียดสเปค</th>
                                     <th class="p-4 w-28 text-center font-semibold">สถานะ</th>
                                     <th class="p-4 w-44 text-center font-semibold">อะไหล่ที่ถอดเก็บ</th>
@@ -519,7 +519,7 @@
             
             <div class="p-6 text-sm text-gray-700 space-y-4 overflow-y-auto hide-scrollbar">
                 <div class="bg-pink-50/50 p-4 rounded-2xl border border-pink-100 shadow-sm">
-                    <p class="flex justify-between items-center mb-2"><span class="text-gray-500 text-xs">Asset ID / NOID</span> <span id="modalAssetID" class="font-bold text-pink-600 bg-white px-2 py-1 rounded-lg border border-pink-200"></span></p>
+                    <p class="flex justify-between items-center mb-2"><span class="text-gray-500 text-xs">รหัสครุภัณฑ์</span> <span id="modalAssetID" class="font-bold text-pink-600 bg-white px-2 py-1 rounded-lg border border-pink-200"></span></p>
                     <p class="flex justify-between items-center mb-2"><span class="text-gray-500 text-xs">อายุ</span> <span id="modalAge" class="font-medium text-gray-700"></span></p>
                     <div class="border-t border-pink-100 pt-2 mt-1">
                         <span class="text-gray-500 text-xs block mb-1">รายละเอียด</span>
@@ -717,7 +717,7 @@
             <thead>
                 <tr class="bg-gray-200">
                     <th class="border border-black p-2 w-12 text-center">#</th>
-                    <th class="border border-black p-2 w-40">Asset / NOID</th>
+                    <th class="border border-black p-2 w-40">รหัสครุภัณฑ์</th>
                     <th class="border border-black p-2">รายละเอียด</th>
                     <th class="border border-black p-2 text-center w-32">สถานะ</th>
                 </tr>
@@ -978,7 +978,7 @@
                             ? '<img src="' + escapeSummaryText(img) + '" referrerpolicy="no-referrer" loading="lazy" class="w-12 h-12 rounded-xl object-cover border border-gray-200 mx-auto" onerror="this.outerHTML=\'<div class=&quot;w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto&quot;><i class=&quot;fa-regular fa-image&quot;></i></div>\'">'
                             : '<div class="w-12 h-12 rounded-xl bg-gray-100 text-gray-300 flex items-center justify-center mx-auto"><i class="fa-regular fa-image"></i></div>';
                         const name = item.FullDescription || item.Asset_FullDescription || item.Spec_Detail || item.Spec_Detai || item.Asset_Name || item.Inv_Receive_Name || '-';
-                        const assetId = item.AssetID || item.NOID || item.NoID || item.Inv_ID || '';
+                        const assetId = item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '';
                         const cyberValue = item.hasCyberSecurity === true ? '1' : (item.Peripherals_Device_Out == null ? '' : String(item.Peripherals_Device_Out).trim());
                         const cyberHtml = cyberValue
                             ? '<span title="มีข้อมูลอะไหล่ที่ถอดเก็บ" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1 font-bold"><i class="fa-solid fa-shield-halved"></i><span>Cyber security</span></span>'
@@ -1704,7 +1704,7 @@
                 tr.innerHTML = `
                     <td class="p-4 text-center font-bold text-gray-500">${index + 1}</td>
                     <td class="p-4 text-center">${imgSrcHTML}</td>
-                    <td class="p-4 font-bold text-pink-600">${item.AssetID || item.NoID || item.NOID || '-'}<br><span class="text-[10px] text-gray-400 font-normal">S/N: ${item.Serial || '-'}</span></td>
+                    <td class="p-4 font-bold text-pink-600">${item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '-'}<br><span class="text-[10px] text-gray-400 font-normal">S/N: ${item.Serial || '-'}</span></td>
                     <td class="p-4 text-xs text-gray-600">${item.Spec_Detai || item.FullDescription || '-'}</td>
                     <td class="p-4 text-center"><span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">${item.InvStatus || item.Inv_Status || 'รอจ่าย'}</span></td>
                     <td class="p-4 text-center">${peripheralCol}</td>
@@ -1723,7 +1723,7 @@
                         <div class="flex items-center gap-3">
                             ${imgSrcHTML}
                             <div>
-                                <p class="font-bold text-pink-600 text-xs">${item.AssetID || item.NoID || item.NOID || '-'}</p>
+                                <p class="font-bold text-pink-600 text-xs">${item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '-'}</p>
                                 <p class="text-[10px] text-gray-400">S/N: ${item.Serial || '-'}</p>
                             </div>
                         </div>
@@ -1901,7 +1901,7 @@
             tbody.innerHTML = '';
             savedItemsList.forEach((item, idx) => {
                 tbody.innerHTML += `<tr><td class="border border-black p-2 text-center">${idx + 1}</td>
-                <td class="border border-black p-2 font-bold">${item.AssetID || item.NoID || item.NOID || '-'}</td>
+                <td class="border border-black p-2 font-bold">${item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '-'}</td>
                 <td class="border border-black p-2">${item.Spec_Detai || item.FullDescription || '-'}</td>
                 <td class="border border-black p-2 text-center">${item.InvStatus || item.Inv_Status || ''}</td></tr>`;
             });
@@ -2027,7 +2027,7 @@
             tbody.innerHTML = '';
             savedItemsList.forEach(item => {
                 tbody.innerHTML += `<tr>
-                    <td style="padding: 2px 0;"><strong>${item.AssetID || item.NoID || item.NOID || '-'}</strong><br>${(item.Spec_Detai || item.FullDescription || '').substring(0, 30)}</td>
+                    <td style="padding: 2px 0;"><strong>${item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '-'}</strong><br>${(item.Spec_Detai || item.FullDescription || '').substring(0, 30)}</td>
                     <td style="text-align: right; vertical-align: top; padding: 2px 0;">${item.InvStatus || item.Inv_Status || '-'}</td>
                 </tr>`;
             });
@@ -2154,7 +2154,7 @@
 
                     list.forEach(({ item, enrichedItem, recordItemIndex }) => {
                         subGlobalIdx++;
-                        const aId = enrichedItem.AssetID || item.AssetID || item.Asset_ID || enrichedItem.NOID || item.NOID || item.NoID || '-';
+                        const aId = item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || enrichedItem['รหัสครุภัณฑ์'] || enrichedItem.Asset_ID || enrichedItem.AssetId || enrichedItem.AssetID || '-';
                         const descriptionSources = [
                             enrichedItem, item, enrichedItem.Asset_Detail, enrichedItem.rawData,
                             item.Asset_Detail, item.rawData
