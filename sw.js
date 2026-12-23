@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const CACHE_PREFIX = 'it-udh-pwa-';
-const CACHE_NAME = 'it-udh-pwa-v11';
+const CACHE_NAME = 'it-udh-pwa-v10';
 
 // 1. เพิ่มไฟล์ระบบหลักให้ครอบคลุมทุกไฟล์ที่ต้องใช้ขณะออฟไลน์
 const urlsToCache = [
@@ -56,37 +56,60 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. Fetch Event : Network-First สำหรับไฟล์ทุกชนิด เพื่อไม่ให้หน้าเว็บใช้ JS/CSS เก่าจาก Cache
+// 3. Fetch Event : จัดการการดึงข้อมูลแบบ Smart Hybrid Strategy
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const reqUrl = req.url;
 
-  // ข้าม Request ที่ไม่ใช่ GET หรือส่งไปยัง Google Apps Script / Drive / External API
+  // ❌ ข้าม Request ที่ไม่ใช่ GET หรือส่งไปยัง Google Apps Script / Drive / External API
   if (req.method !== 'GET' || reqUrl.includes('script.google.com') || reqUrl.includes('googleusercontent.com')) {
     return;
   }
 
-  event.respondWith(
-    fetch(req)
-      .then((networkResponse) => {
-        // Cache เฉพาะ response ที่ใช้งานได้ เพื่อเก็บสำรองสำหรับกรณี Offline
-        if (networkResponse && networkResponse.status === 200 &&
-            (networkResponse.type === 'basic' || networkResponse.type === 'cors')) {
+  // 🅰️ สำหรับไฟล์ HTML / Navigation (ใช้ Network-First เพื่อให้ได้เวอร์ชันล่าสุดเสมอ)
+  if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
+    event.respondWith(
+      fetch(req)
+        .then((networkResponse) => {
+          // ถ้าดึงจาก Server ได้ ให้เก็บลง Cache สำรองไว้
           const copy = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          return networkResponse;
+        })
+        .catch(() => {
+          // กรณีเน็ตหลุด ให้ไปดึงจาก Cache หรือแสดงหน้า Fallback
+          return caches.match(req).then((cached) => {
+            return cached || caches.match('./main_menu.html') || caches.match('./index.html') || caches.match('./');
+          });
+        })
+    );
+    return;
+  }
+
+  // 🅱️ สำหรับไฟล์ Assets ทั่วไป (JS, CSS, Images, Fonts) ใช้ Cache-First
+  event.respondWith(
+    caches.match(req).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+
+      return fetch(req).then((networkResponse) => {
+        // ยอมรับเฉพาะ HTTP 200 และประเภท basic/cors (รองรับ CDN เช่น FontAwesome, Bootstrap)
+        if (!networkResponse || networkResponse.status !== 200 || 
+           (networkResponse.type !== 'basic' && networkResponse.type !== 'cors')) {
+          return networkResponse;
         }
-        return networkResponse;
-      })
-      .catch(() => {
-        // เมื่อ Offline จึงใช้ Cache สำรอง
-        return caches.match(req).then((cached) => {
-          if (cached) return cached;
-          if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
-            return caches.match('./main_menu.html') || caches.match('./index.html') || caches.match('./');
-          }
-          return Response.error();
+
+        const responseToCache = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(req, responseToCache);
         });
-      })
+
+        return networkResponse;
+      }).catch((err) => {
+        console.warn(`[SW] Fetch failed for: ${reqUrl}`, err);
+      });
+    })
   );
 });
 
