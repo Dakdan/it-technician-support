@@ -982,7 +982,7 @@
                         const removedStorageRecorded = item.hasCyberSecurity === true ||
                             (item.Peripherals_Device_Out != null && String(item.Peripherals_Device_Out).trim() !== '');
                         const removedStorageBadge = removedStorageRecorded
-                            ? '<span class="inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold text-emerald-700" title="เจ้าหน้าที่บันทึกว่าถอดที่เก็บข้อมูลแล้ว"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200"><i class="fa-solid fa-shield-halved text-blue-600"></i><i class="fa-solid fa-check text-emerald-600 -ml-1"></i></span><span>ถอดที่เก็บข้อมูลแล้ว</span></span>'
+                            ? '<span class="inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold text-emerald-700" title="เจ้าหน้าที่บันทึกว่าถอดที่เก็บข้อมูลแล้ว"><img src="./storage-removed.png" alt="" width="24" height="24" class="object-contain"><span>ถอดที่เก็บข้อมูลแล้ว</span></span>'
                             : '';
                         let peripheralHtml = '';
                         if (Array.isArray(item.peripherals) && item.peripherals.length) {
@@ -1189,7 +1189,7 @@
             const filtered = allRows.map(row => {
                 const items = row.items || row.assets || [];
                 const matches = items.filter(item => {
-                    const id = item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '';
+                    const id = item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '';
                     return !query || String(id).toLowerCase().includes(query);
                 });
                 return { row, items, matches };
@@ -1207,7 +1207,7 @@
                 const dateStr = rawDate ? new Date(rawDate).toLocaleString('th-TH', {dateStyle:'short', timeStyle:'short'}) : '-';
                 const deptDisplay = row.DEPT_NAME || departmentMap[row.DEPT_ID] || row.DEPT_ID || '-';
                 const stockNo = row.Stock_Out_No || row.StockOut_No || row.Stock_Out_ID || row.StockOut_ID;
-                const matchedIds = (query ? matches : items).map(item => item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '-');
+                const matchedIds = (query ? matches : items).map(item => item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '-');
                 const idsText = matchedIds.join(', ') || '-';
                 const tr = document.createElement('tr'); tr.className = 'hover:bg-blue-50/50 transition-colors cursor-pointer';
                 tr.onclick = () => openRecordDetail('stockOut', stockNo);
@@ -1288,7 +1288,8 @@
 
             const searchBackend = async () => {
                 const res = await fetchAPI(`${SCRIPT_URL}?action=searchAsset&query=${encodeURIComponent(q)}&sourceType=${encodeURIComponent(sourceType)}`);
-                return Array.isArray(res) ? res : (res.data || []);
+                const rows = Array.isArray(res) ? res : (res && (res.data || res.results || res.assets));
+                return Array.isArray(rows) ? rows : [];
             };
 
             const withTimeout = async (promise, timeoutMs, operation) => {
@@ -1310,26 +1311,25 @@
             );
 
             const normalizeLocalAsset = (record) => {
-                const detail = record.Asset_Detail || record.rawData || {};
-                let assetID = pickValue(record['รหัสครุภัณฑ์'], detail['รหัสครุภัณฑ์'], record.Asset_ID, detail.Asset_ID, record.AssetID, detail.AssetID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
+                const nested = record.Asset_Detail || record.rawData || {};
+                const detail = nested && typeof nested === 'object' ? nested : {};
+                let assetID = pickValue(record.AssetID, record.Asset_ID, detail.AssetID, detail.Asset_ID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
                 if (String(assetID).startsWith('TEMP_KEY_')) {
-                    assetID = pickValue(record['รหัสครุภัณฑ์'], detail['รหัสครุภัณฑ์'], record.Asset_ID, detail.Asset_ID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
+                    assetID = pickValue(record.NoID, record.NOID, detail.AssetID, detail.NoID, detail.NOID, '');
                 }
                 const description = pickValue(
                     record.FullDescription, record.Asset_FullDescription, record.Spec_Detai, record.Spec_Detail,
-                    record['รายละเอียดสเปคฯ'], detail.FullDescription, detail.Asset_FullDescription,
-                    detail.Spec_Detai, detail.Spec_Detail, detail['รายละเอียดสเปคฯ'],
-                    record.Asset_Name, detail.Asset_Name, record['ชื่อรายการ'], detail['ชื่อรายการ'], record.Name, detail.Name, '-'
+                    detail.FullDescription, detail.Asset_FullDescription, detail.Spec_Detai, detail.Spec_Detail,
+                    record.Asset_Name, detail.Asset_Name, record.Name, detail.Name, '-'
                 );
                 return {
                     ...record,
                     AssetID: assetID,
-                    'รหัสครุภัณฑ์': pickValue(record['รหัสครุภัณฑ์'], detail['รหัสครุภัณฑ์'], assetID, ''),
                     NoID: pickValue(record.NoID, detail.NoID, record.NOID, detail.NOID, ''),
                     NOID: pickValue(record.NOID, detail.NOID, record.NoID, detail.NoID, ''),
-                    Serial: pickValue(record.Serial, record.Serial_No, record.SN, record.Searail, detail.Serial, detail.Serial_No, detail.SN, detail.Searail, ''),
+                    Serial: pickValue(record.Serial, record.Serial_No, record.SN, detail.Serial, detail.Serial_No, detail.SN, ''),
                     FullDescription: description,
-                    Spec_Detai: pickValue(record.Spec_Detai, record.Spec_Detail, record['รายละเอียดสเปคฯ'], detail.Spec_Detai, detail.Spec_Detail, detail['รายละเอียดสเปคฯ'], description),
+                    Spec_Detai: pickValue(record.Spec_Detai, record.Spec_Detail, detail.Spec_Detai, detail.Spec_Detail, description),
                     AgeInfo: pickValue(record.AgeInfo, record.Asset_AgeInfo, detail.AgeInfo, detail.Asset_AgeInfo, detail['อายุ'], '-'),
                     Inv_ID: pickValue(record.Inv_ID, record.inv_id, detail.Inv_ID, detail.inv_id, ''),
                     InvStatus: pickValue(record.InvStatus, record.Inv_Status, detail.InvStatus, detail.Inv_Status, 'รอจ่าย'),
@@ -1390,7 +1390,10 @@
                     return;
                 }
 
-                assetResults.forEach(item => {
+                assetResults
+                    .filter(record => record && typeof record === 'object')
+                    .map(normalizeLocalAsset)
+                    .forEach(item => {
                     const d = document.createElement('div');
                     d.className = "p-3.5 bg-white rounded-2xl border border-pink-100 flex justify-between items-center cursor-pointer shadow-sm hover:border-pink-300 transition-all mb-2";
 
@@ -1402,8 +1405,8 @@
                     d.innerHTML = `
                         <div class="flex-grow pr-4">
                             <p class="text-[13px] font-bold text-pink-500 uppercase tracking-tight mb-0.5">${highlightedID}</p>
-                            <p class="text-xs font-bold text-gray-700 leading-tight">${item.FullDescription || '-'}</p>
-                            <p class="text-[11px] font-medium text-gray-500 mt-1">S/N: ${highlightedSerial} | ${item.AgeInfo || '-'}</p>
+                            <p class="text-xs font-bold text-gray-700 leading-tight">${escapeSummaryText(item.FullDescription || item.Spec_Detai || item.Asset_Name || '-')}</p>
+                            <p class="text-[11px] font-medium text-gray-500 mt-1">S/N: ${highlightedSerial} | ${escapeSummaryText(item.AgeInfo || '-')}</p>
                         </div>
                         <div>
                             <span class="bg-pink-100 text-pink-600 px-3 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 shadow-sm">+ เลือก</span>
@@ -2112,7 +2115,7 @@
                 recordItems.forEach((item, recordItemIndex) => {
                     const identifiers = record => [
                         record.Inv_ID, record.inv_id, record.Inv_No,
-                        record['รหัสครุภัณฑ์'], record.AssetID, record.Asset_ID, record.AssetId, record.NOID, record.NoID
+                        record.AssetID, record.Asset_ID, record.AssetId, record.NOID, record.NoID
                     ].filter(value => value != null && String(value).trim() && String(value).trim() !== '-')
                      .map(value => String(value).trim().toUpperCase());
                     const itemIds = identifiers(item);
@@ -2200,7 +2203,7 @@
                             '<td class="p-3 text-center align-top">' + imgHtml + '</td>' +
                             '<td class="p-3 text-pink-600 font-bold align-top">' + aId +
                             ((item.hasCyberSecurity === true || (item.Peripherals_Device_Out != null && String(item.Peripherals_Device_Out).trim() !== '')) ?
-                            '<div class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200"><i class="fa-solid fa-shield-halved text-blue-600"></i><i class="fa-solid fa-check text-emerald-600 -ml-1"></i></span>ถอดที่เก็บข้อมูลแล้ว</div>' : '') + '</td>' +
+                            '<div class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700"><img src="./storage-removed.png" alt="" width="20" height="20" class="object-contain">ถอดที่เก็บข้อมูลแล้ว</div>' : '') + '</td>' +
                             '<td class="p-3 text-gray-800 whitespace-normal break-words max-w-sm align-top">' +
                             '<span class="block mb-1 font-medium">' + desc + '</span>' +
                             '<span class="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-medium"><i class="fa-solid fa-clock"></i> ' + age + '</span>' +
@@ -2375,9 +2378,3 @@
     </script>
 </body>
 </html>
-
-
-
-
-
-
