@@ -1384,9 +1384,6 @@
                     }
                 }
 
-                // Normalize both IndexedDB and backend search results to the same display fields.
-                assetResults = (Array.isArray(assetResults) ? assetResults : []).map(normalizeLocalAsset);
-
                 area.innerHTML = '';
                 if (!assetResults || assetResults.length === 0) {
                     area.innerHTML = '<p class="text-center p-4 text-xs font-bold text-gray-400 uppercase tracking-widest">ไม่พบรหัสครุภัณฑ์นี้</p>';
