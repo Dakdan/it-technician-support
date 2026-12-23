@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const CACHE_PREFIX = 'it-udh-pwa-';
-const CACHE_NAME = 'it-udh-pwa-v10';
+const CACHE_NAME = 'it-udh-pwa-v11';
 
 // 1. เพิ่มไฟล์ระบบหลักให้ครอบคลุมทุกไฟล์ที่ต้องใช้ขณะออฟไลน์
 const urlsToCache = [
@@ -86,25 +86,38 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 🅱️ สำหรับไฟล์ Assets ทั่วไป (JS, CSS, Images, Fonts) ใช้ Cache-First
+  // 🅱️ ไฟล์ภายใน GitHub Pages: Network-First เพื่อรับ JS/CSS รุ่นล่าสุด
+  // ไฟล์จาก CDN ภายนอกคง Cache-First เพื่อไม่ให้กระทบ dependency ภายนอก
+  const isSameOrigin = new URL(reqUrl).origin === self.location.origin;
+
+  if (isSameOrigin) {
+    event.respondWith(
+      fetch(req)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, responseToCache));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // External assets: Cache-First ตามพฤติกรรมเดิม
   event.respondWith(
     caches.match(req).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+      if (cachedResponse) return cachedResponse;
 
       return fetch(req).then((networkResponse) => {
-        // ยอมรับเฉพาะ HTTP 200 และประเภท basic/cors (รองรับ CDN เช่น FontAwesome, Bootstrap)
-        if (!networkResponse || networkResponse.status !== 200 || 
-           (networkResponse.type !== 'basic' && networkResponse.type !== 'cors')) {
+        if (!networkResponse || networkResponse.status !== 200 ||
+            (networkResponse.type !== 'basic' && networkResponse.type !== 'cors')) {
           return networkResponse;
         }
 
         const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(req, responseToCache);
-        });
-
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, responseToCache));
         return networkResponse;
       }).catch((err) => {
         console.warn(`[SW] Fetch failed for: ${reqUrl}`, err);
