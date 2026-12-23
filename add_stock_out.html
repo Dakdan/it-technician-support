@@ -1319,6 +1319,8 @@
                 }
                 const description = pickValue(
                     record.FullDescription, record.Asset_FullDescription, record.Spec_Detai, record.Spec_Detail,
+                    record['Asset_Name & Detail'],
+                    detail['Asset_Name & Detail'],
                     detail.FullDescription, detail.Asset_FullDescription, detail.Spec_Detai, detail.Spec_Detail,
                     record.Asset_Name, detail.Asset_Name, record.Name, detail.Name, '-'
                 );
