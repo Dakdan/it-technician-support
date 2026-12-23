@@ -1311,23 +1311,25 @@
 
             const normalizeLocalAsset = (record) => {
                 const detail = record.Asset_Detail || record.rawData || {};
-                let assetID = pickValue(record.AssetID, detail.AssetID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
+                let assetID = pickValue(record['รหัสครุภัณฑ์'], detail['รหัสครุภัณฑ์'], record.Asset_ID, detail.Asset_ID, record.AssetID, detail.AssetID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
                 if (String(assetID).startsWith('TEMP_KEY_')) {
-                    assetID = pickValue(record.NoID, record.NOID, detail.AssetID, detail.NoID, detail.NOID, '');
+                    assetID = pickValue(record['รหัสครุภัณฑ์'], detail['รหัสครุภัณฑ์'], record.Asset_ID, detail.Asset_ID, record.NoID, record.NOID, detail.NoID, detail.NOID, '');
                 }
                 const description = pickValue(
                     record.FullDescription, record.Asset_FullDescription, record.Spec_Detai, record.Spec_Detail,
-                    detail.FullDescription, detail.Asset_FullDescription, detail.Spec_Detai, detail.Spec_Detail,
-                    record.Asset_Name, detail.Asset_Name, record.Name, detail.Name, '-'
+                    record['รายละเอียดสเปคฯ'], detail.FullDescription, detail.Asset_FullDescription,
+                    detail.Spec_Detai, detail.Spec_Detail, detail['รายละเอียดสเปคฯ'],
+                    record.Asset_Name, detail.Asset_Name, record['ชื่อรายการ'], detail['ชื่อรายการ'], record.Name, detail.Name, '-'
                 );
                 return {
                     ...record,
                     AssetID: assetID,
+                    'รหัสครุภัณฑ์': pickValue(record['รหัสครุภัณฑ์'], detail['รหัสครุภัณฑ์'], assetID, ''),
                     NoID: pickValue(record.NoID, detail.NoID, record.NOID, detail.NOID, ''),
                     NOID: pickValue(record.NOID, detail.NOID, record.NoID, detail.NoID, ''),
-                    Serial: pickValue(record.Serial, record.Serial_No, record.SN, detail.Serial, detail.Serial_No, detail.SN, ''),
+                    Serial: pickValue(record.Serial, record.Serial_No, record.SN, record.Searail, detail.Serial, detail.Serial_No, detail.SN, detail.Searail, ''),
                     FullDescription: description,
-                    Spec_Detai: pickValue(record.Spec_Detai, record.Spec_Detail, detail.Spec_Detai, detail.Spec_Detail, description),
+                    Spec_Detai: pickValue(record.Spec_Detai, record.Spec_Detail, record['รายละเอียดสเปคฯ'], detail.Spec_Detai, detail.Spec_Detail, detail['รายละเอียดสเปคฯ'], description),
                     AgeInfo: pickValue(record.AgeInfo, record.Asset_AgeInfo, detail.AgeInfo, detail.Asset_AgeInfo, detail['อายุ'], '-'),
                     Inv_ID: pickValue(record.Inv_ID, record.inv_id, detail.Inv_ID, detail.inv_id, ''),
                     InvStatus: pickValue(record.InvStatus, record.Inv_Status, detail.InvStatus, detail.Inv_Status, 'รอจ่าย'),
