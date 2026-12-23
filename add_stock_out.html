@@ -1189,7 +1189,7 @@
             const filtered = allRows.map(row => {
                 const items = row.items || row.assets || [];
                 const matches = items.filter(item => {
-                    const id = item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '';
+                    const id = item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '';
                     return !query || String(id).toLowerCase().includes(query);
                 });
                 return { row, items, matches };
@@ -1207,7 +1207,7 @@
                 const dateStr = rawDate ? new Date(rawDate).toLocaleString('th-TH', {dateStyle:'short', timeStyle:'short'}) : '-';
                 const deptDisplay = row.DEPT_NAME || departmentMap[row.DEPT_ID] || row.DEPT_ID || '-';
                 const stockNo = row.Stock_Out_No || row.StockOut_No || row.Stock_Out_ID || row.StockOut_ID;
-                const matchedIds = (query ? matches : items).map(item => item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '-');
+                const matchedIds = (query ? matches : items).map(item => item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetID || item.AssetId || item.asset_id || '-');
                 const idsText = matchedIds.join(', ') || '-';
                 const tr = document.createElement('tr'); tr.className = 'hover:bg-blue-50/50 transition-colors cursor-pointer';
                 tr.onclick = () => openRecordDetail('stockOut', stockNo);
@@ -2110,7 +2110,7 @@
                 recordItems.forEach((item, recordItemIndex) => {
                     const identifiers = record => [
                         record.Inv_ID, record.inv_id, record.Inv_No,
-                        record.AssetID, record.Asset_ID, record.AssetId, record.NOID, record.NoID
+                        record['รหัสครุภัณฑ์'], record.AssetID, record.Asset_ID, record.AssetId, record.NOID, record.NoID
                     ].filter(value => value != null && String(value).trim() && String(value).trim() !== '-')
                      .map(value => String(value).trim().toUpperCase());
                     const itemIds = identifiers(item);
