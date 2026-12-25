@@ -14,7 +14,7 @@
     <link rel="icon" type="image/png" href="./logo512.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT Maintenance And Service - รพ.อุดรธานี</title>
+    <title>Medical Information Tech - Udon Hosp</title>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
     <!-- Bootstrap 5 CSS -->
@@ -263,6 +263,20 @@
             .title-main { font-size: 1.02rem; }
             .title-sub { font-size: 0.8rem; }
         }
+        .login-footer {
+          margin-top: 18px;
+          text-align: center;
+          font-size: 0.82rem;
+          line-height: 1.55;
+          color: #6b6b7b; /* โทนเทาเข้มให้เข้ากับการ์ดขาว */
+        }
+        
+        .login-footer-sub {
+          display: inline-block;
+          margin-top: 2px;
+          color: #8b3a7a; /* หรือใช้โทนชมพู/ม่วงเดียวกับปุ่มเข้าสู่ระบบ */
+          font-weight: 500;
+        }    
     </style>
 </head>
 <body>
@@ -364,9 +378,12 @@
         <div class="divider" id="changeDivider"></div>
         <span class="btn-link-action" id="btnBackToLogin" onclick="switchState('loginState')"><i class="fa-solid fa-circle-arrow-left me-1"></i>กลับไปหน้าเข้าสู่ระบบ</span>
     </div>
-    <footer class="login-footer">© IT Maintenance &amp; Service · โรงพยาบาลอุดรธานี</footer>
+    <!--<footer class="login-footer">© 2026 Developed by UDH IT Technical Team</footer>-->
 </div>
-
+<footer class="login-footer">
+  © 2026 Developed by UDH IT Technical Team<br>
+  <span class="login-footer-sub">⛑️ทีมช่างไอที รพศ.อุดรธานี</span>
+</footer>
 <!-- POPUP MODAL -->
 <div class="modal fade" id="alertModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered">
