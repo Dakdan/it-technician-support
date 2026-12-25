@@ -980,23 +980,49 @@
                     xlsx.writeFile(book, filename + '.xlsx');
                 } else if (format === 'pdf') {
                     const html2pdf = await loadReturnSummaryLibrary('pdf', 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js', 'html2pdf');
-                    const page = document.createElement('div');
-                    page.style.cssText = 'font-family:Kanit,Tahoma,sans-serif;color:#222;background:white;font-size:11px;padding:12px;';
+                    if (document.fonts && document.fonts.ready) await document.fonts.ready;
                     const cell = value => escapeSummaryText(value);
-                    page.innerHTML = '<h2 style="font-size:18px;margin:0 0 6px">สรุปรายการครุภัณฑ์ส่งคืน</h2>' +
-                        '<p style="margin:0 0 12px">รายการรับคืน: ' + cell(group.name) + '</p>' +
-                        '<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr>' +
-                        headers.map((h, i) => '<th style="border:1px solid #ccc;background:#fce7f3;padding:5px;width:' + [6,17,16,31,19,11][i] + '%">' + cell(h) + '</th>').join('') +
-                        '</tr></thead><tbody>' + rows.map(row => '<tr style="break-inside:avoid">' +
-                        row.map(v => '<td style="border:1px solid #ccc;padding:5px;overflow-wrap:anywhere;vertical-align:top">' + cell(v) + '</td>').join('') +
-                        '</tr>').join('') + '</tbody></table>';
-                    await html2pdf().set({
+                    const pdfHeaders = ['ลำดับ', 'รหัสครุภัณฑ์', 'ประเภท', 'รายละเอียดครุภัณฑ์', 'S/N'];
+                    const pdfRows = rows.map(row => [row[0], row[4], row[2], row[3], row[5]]);
+                    const options = {
                         margin: 8, filename: filename + '.pdf',
                         image: { type: 'jpeg', quality: 0.95 },
-                        html2canvas: { scale: 2 },
+                        html2canvas: { scale: 2, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
                         jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-                        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
-                    }).from(page).save();
+                        pagebreak: { mode: [] }
+                    };
+                    const renderPage = async (pageRows, start) => {
+                        const page = document.createElement('div');
+                        page.style.cssText = 'display:block;margin:0;padding:0;font-family:Kanit,Tahoma,sans-serif;color:#222;background:white;font-size:11px;line-height:1.4;';
+                        page.innerHTML = '<div style="margin:0 0 4px;font-size:18px;font-weight:600">สรุปรายการครุภัณฑ์ส่งคืน</div>' +
+                            '<div style="margin:0 0 10px">รายการรับคืน: ' + cell(group.name) + '</div>' +
+                            '<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin:0"><thead><tr>' +
+                            pdfHeaders.map((h, i) => '<th style="border:1px solid #ccc;background:#fce7f3;padding:5px;width:' + [6,20,19,44,11][i] + '%">' + cell(h) + '</th>').join('') +
+                            '</tr></thead><tbody>' + pageRows.map(row => '<tr>' +
+                            row.map(v => '<td style="border:1px solid #ccc;padding:5px;overflow-wrap:anywhere;vertical-align:top">' + cell(v) + '</td>').join('') +
+                            '</tr>').join('') + '</tbody></table>';
+                        const canvas = await html2pdf().set(options).from(page).toCanvas().get('canvas');
+                        if (canvas.height / canvas.width > 194 / 281 && pageRows.length > 1) {
+                            const middle = Math.ceil(pageRows.length / 2);
+                            await renderPage(pageRows.slice(0, middle), start);
+                            await renderPage(pageRows.slice(middle), start + middle);
+                        } else {
+                            pages.push(canvas);
+                        }
+                    };
+                    const pages = [];
+                    for (let start = 0; start < pdfRows.length; start += 18) {
+                        await renderPage(pdfRows.slice(start, start + 18), start);
+                    }
+                    if (!pages.length) return;
+                    const pdf = await html2pdf().set(options).from(pages[0], 'canvas').toPdf().get('pdf');
+                    for (let i = 1; i < pages.length; i++) {
+                        const canvas = pages[i];
+                        pdf.addPage();
+                        const scale = Math.min(281 / canvas.width, 194 / canvas.height);
+                        pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 8, 8, canvas.width * scale, canvas.height * scale);
+                    }
+                    pdf.save(filename + '.pdf');
                 }
             } catch (error) {
                 console.error('Return summary export failed', error);
