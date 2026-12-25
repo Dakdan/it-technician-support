@@ -338,7 +338,7 @@
                         <label class="block mb-1.5 font-semibold text-xs md:text-sm text-gray-700" for="Source_Type"><i class="fa-solid fa-turn-down text-pink-400 w-5"></i> เลือกแหล่งที่มา (Source INV) <span class="text-pink-500">*</span></label>
                         <select id="Source_Type" required class="w-full px-4 py-3 border border-pink-200 rounded-2xl text-sm bg-white/70 focus:bg-white focus:border-pink-400 outline-none transition-all shadow-sm header-input">
                             <option value="">-- เลือกแหล่งครุภัณฑ์ --</option>
-                            <option value="ครุภัณฑ์จากคลัง">ครุภัณฑ์จากคลัง</option>
+                            <option value="คลังครุภัณฑ์จากคลัง">คลังครุภัณฑ์จากคลัง</option>
                             <option value="ครุภัณฑ์นอกคลัง">ครุภัณฑ์นอกคลัง</option>                            
                             
                         </select>
@@ -936,12 +936,85 @@
             return getDriveImageUrl(source);
         }
 
+
+        // Export helpers for the return summary only.
+        const returnSummaryLibraries = {};
+        function loadReturnSummaryLibrary(name, url, globalName) {
+            if (window[globalName]) return Promise.resolve(window[globalName]);
+            if (!returnSummaryLibraries[name]) {
+                returnSummaryLibraries[name] = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = url;
+                    script.onload = () => window[globalName] ? resolve(window[globalName]) : reject(new Error('Library unavailable'));
+                    script.onerror = () => reject(new Error('Library load failed'));
+                    document.head.appendChild(script);
+                }).catch(error => { delete returnSummaryLibraries[name]; throw error; });
+            }
+            return returnSummaryLibraries[name];
+        }
+        let returnSummaryExportGroups = [];
+        async function exportReturnSummary(index, format, button) {
+            const group = returnSummaryExportGroups[index];
+            if (!group) return;
+            const rows = [];
+            group.types.forEach((items, typeName) => items.forEach(item => {
+                rows.push([
+                    rows.length + 1, group.name, typeName,
+                    item.FullDescription || item.Asset_FullDescription || item.Spec_Detail || item.Spec_Detai || item.Asset_Name || '-',
+                    item['รหัสครุภัณฑ์'] || item.Asset_ID || item.AssetId || item.AssetID || '-',
+                    item.Serial || item.Serial_No || item.SN || '-'
+                ]);
+            }));
+            const headers = ['ลำดับ', 'รายการรับคืน', 'ประเภท', 'รายละเอียดครุภัณฑ์', 'รหัสครุภัณฑ์', 'S/N'];
+            const filename = ('สรุปส่งคืน-' + group.name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+            const previous = button.innerHTML;
+            button.disabled = true;
+            button.textContent = 'กำลังส่งออก...';
+            try {
+                if (format === 'excel') {
+                    const xlsx = await loadReturnSummaryLibrary('xlsx', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'XLSX');
+                    const sheet = xlsx.utils.aoa_to_sheet([headers, ...rows]);
+                    sheet['!cols'] = [8, 28, 25, 60, 24, 24].map(wch => ({ wch }));
+                    const book = xlsx.utils.book_new();
+                    xlsx.utils.book_append_sheet(book, sheet, 'สรุปส่งคืน');
+                    xlsx.writeFile(book, filename + '.xlsx');
+                } else if (format === 'pdf') {
+                    const html2pdf = await loadReturnSummaryLibrary('pdf', 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js', 'html2pdf');
+                    const page = document.createElement('div');
+                    page.style.cssText = 'font-family:Kanit,Tahoma,sans-serif;color:#222;background:white;font-size:11px;padding:12px;';
+                    const cell = value => escapeSummaryText(value);
+                    page.innerHTML = '<h2 style="font-size:18px;margin:0 0 6px">สรุปรายการครุภัณฑ์ส่งคืน</h2>' +
+                        '<p style="margin:0 0 12px">รายการรับคืน: ' + cell(group.name) + '</p>' +
+                        '<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr>' +
+                        headers.map((h, i) => '<th style="border:1px solid #ccc;background:#fce7f3;padding:5px;width:' + [6,17,16,31,19,11][i] + '%">' + cell(h) + '</th>').join('') +
+                        '</tr></thead><tbody>' + rows.map(row => '<tr style="break-inside:avoid">' +
+                        row.map(v => '<td style="border:1px solid #ccc;padding:5px;overflow-wrap:anywhere;vertical-align:top">' + cell(v) + '</td>').join('') +
+                        '</tr>').join('') + '</tbody></table>';
+                    await html2pdf().set({
+                        margin: 8, filename: filename + '.pdf',
+                        image: { type: 'jpeg', quality: 0.95 },
+                        html2canvas: { scale: 2 },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
+                    }).from(page).save();
+                }
+            } catch (error) {
+                console.error('Return summary export failed', error);
+                if (window.Swal) Swal.fire('ส่งออกไม่สำเร็จ', 'กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง', 'error');
+                else alert('ส่งออกไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = previous;
+            }
+        }
+
         function renderReturnSummary(stockRows) {
             const host = document.getElementById('returnSummaryContent');
             if (!host) return;
             const returned = (Array.isArray(stockRows) ? stockRows : [])
                 .filter(record => String(record.Note1 || '').trim().toUpperCase() === 'RETURN')
                 .flatMap(record => (Array.isArray(record.items) ? record.items : []).map(item => ({ ...item, _stockOutRecord: record })));
+            returnSummaryExportGroups = [];
             const groups = new Map();
             returned.forEach(item => {
                 const receiveName = String(item.Inv_Receive_Name || item._stockOutRecord.Inv_Receive_Name || 'ไม่ระบุรายการรับคืน').trim() || 'ไม่ระบุรายการรับคืน';
@@ -960,16 +1033,21 @@
                 '<div class="bg-purple-50 border border-purple-100 rounded-2xl px-4 py-3 min-w-[145px]"><p class="text-[11px] text-purple-500 font-bold">รวมจำนวนครุภัณฑ์</p><p class="text-2xl font-extrabold text-purple-700">' + returned.length.toLocaleString('th-TH') + '</p></div></div>';
             Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, 'th')).forEach(receiveName => {
                 const typeGroups = groups.get(receiveName);
+                const exportIndex = returnSummaryExportGroups.push({ name: receiveName, types: typeGroups }) - 1;
                 const receiveTotal = Array.from(typeGroups.values()).reduce((sum, list) => sum + list.length, 0);
                 html += '<section class="mb-5 overflow-hidden rounded-2xl border border-pink-200 shadow-sm">' +
                     '<div class="bg-gradient-to-r from-pink-100 to-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">' +
                     '<span class="font-extrabold text-pink-800 text-sm"><i class="fa-solid fa-folder-open mr-2"></i>' + escapeSummaryText(receiveName) + '</span>' +
-                    '<span class="bg-pink-600 text-white rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">รวม ' + receiveTotal.toLocaleString('th-TH') + ' รายการ</span></div>';
+                    '<div class="flex flex-wrap items-center gap-2">' +
+                    '<span class="bg-pink-600 text-white rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap">รวม ' + receiveTotal.toLocaleString('th-TH') + ' รายการ</span>' +
+                    '<button type="button" data-return-export="excel" data-group="' + exportIndex + '" class="rounded-lg bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>' +
+                    '<button type="button" data-return-export="pdf" data-group="' + exportIndex + '" class="rounded-lg bg-red-700 text-white px-3 py-1.5 text-xs font-bold"><i class="fa-solid fa-file-pdf mr-1"></i> PDF</button></div></div>';
                 Array.from(typeGroups.keys()).sort((a, b) => a.localeCompare(b, 'th')).forEach(typeName => {
                     const items = typeGroups.get(typeName);
-                    html += '<div class="border-t border-pink-100"><div class="bg-gray-50 px-4 py-2 flex items-center justify-between gap-2">' +
+                    html += '<details class="border-t border-pink-100"><summary class="bg-gray-50 px-4 py-2 flex items-center justify-between gap-2 cursor-pointer list-none">' +
+                        '<span class="text-pink-500 text-xs" aria-hidden="true">▸</span>' +
                         '<span class="font-bold text-gray-700 text-xs"><i class="fa-solid fa-layer-group text-pink-500 mr-1"></i>' + escapeSummaryText(typeName) + '</span>' +
-                        '<span class="text-xs font-extrabold text-purple-700">รวม ' + items.length.toLocaleString('th-TH') + ' รายการ</span></div>' +
+                        '<span class="text-xs font-extrabold text-purple-700 ml-auto">รวม ' + items.length.toLocaleString('th-TH') + ' รายการ</span></summary>' +
                         '<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[620px]"><thead class="bg-white text-gray-500 border-b"><tr>' +
                         '<th class="p-3 text-center w-12">ลำดับ</th><th class="p-3 text-center w-20">รูปภาพ</th><th class="p-3">รายการ / รหัสครุภัณฑ์</th></tr></thead><tbody class="divide-y divide-gray-100">';
                     items.forEach((item, index) => {
@@ -1004,11 +1082,14 @@
                             (assetId ? '<div class="text-[10px] text-pink-600 mt-1">' + escapeSummaryText(assetId) + '</div>' : '') + removedStorageBadge + peripheralHtml +
                             '</td></tr>';
                     });
-                    html += '</tbody></table></div></div>';
+                    html += '</tbody></table></div></details>';
                 });
                 html += '</section>';
             });
             host.innerHTML = html;
+            host.querySelectorAll('[data-return-export]').forEach(button => {
+                button.addEventListener('click', () => exportReturnSummary(Number(button.dataset.group), button.dataset.returnExport, button));
+            });
         }
 
         async function loadSummaryCounts(force = false) {
@@ -1319,8 +1400,6 @@
                 }
                 const description = pickValue(
                     record.FullDescription, record.Asset_FullDescription, record.Spec_Detai, record.Spec_Detail,
-                    record['Asset_Name & Detail'],
-                    detail['Asset_Name & Detail'],
                     detail.FullDescription, detail.Asset_FullDescription, detail.Spec_Detai, detail.Spec_Detail,
                     record.Asset_Name, detail.Asset_Name, record.Name, detail.Name, '-'
                 );
